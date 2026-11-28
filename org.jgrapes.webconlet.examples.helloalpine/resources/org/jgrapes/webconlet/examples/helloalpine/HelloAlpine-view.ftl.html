@@ -1,11 +1,5 @@
-<div class="HelloAlpine-view"
-    data-jgwc-on-load="orgJGrapesConletsExampleHelloAlpine.onLoad"
-    x-data="{
-        conletId: null,
-        state: null
-    }"
-    x-init="conletId = $el.closest('[data-conlet-id]').getAttribute('data-conlet-id');
-        state = orgJGrapesConletsExampleHelloAlpine.get(conletId);">
+<div class="HelloAlpine-view" x-data="{}"
+    x-init="orgJGrapesConletsExampleHelloAlpine.initXData($el, $data);">
     <div style="font-size: 400%">${_("HelloWorld")}
         <img class="helloWorldIcon"
             x-show="state.worldVisible"

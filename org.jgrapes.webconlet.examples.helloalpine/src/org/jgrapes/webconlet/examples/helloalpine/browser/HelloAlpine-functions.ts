@@ -31,21 +31,19 @@ class HelloAlpineDataStore extends Map<string, HelloAlpineState> {
 
     // Provide functions as properties for calls from
     // data-jgwc-on-load and -unload
-    onLoad!: (conletEl: HTMLElement, isUpdate: boolean) => void;
-    onUnload!: (conletEl: HTMLElement, isUpdate: boolean) => void;
-
-    addConletState(conletEl: HTMLElement) {
+    onUnload = function(conletEl: HTMLElement, isUpdate: boolean) {
+        JGConsole.notification("World Preview Removed!",
+            { type: NotificationType.Warning, autoClose: 5000 });
+    };
+    
+    initXData = function(conletEl: HTMLElement, data: any) {
         const conletId = conletEl.closest("[data-conlet-id]")!
             .getAttribute("data-conlet-id")!;
-        this.set(conletId, Alpine.reactive({ worldVisible: true }));
-    }
-
-    removeConletState(conletEl: HTMLElement, isUpdate: boolean) {
-        const conletId = conletEl.closest("[data-conlet-id]")!
-            .getAttribute("data-conlet-id")!;
-        this.delete(conletId);
-        if (!isUpdate) {
-            JGConsole.notification("World Removed!",
+        data.conletId = conletId;
+        data.state = Alpine.reactive({ worldVisible: true });
+        data.destroy = function() {
+            conletStates.delete(conletId);
+            JGConsole.notification("World View Removed!",
                 { type: NotificationType.Warning, autoClose: 5000 });
         }
     }
@@ -56,17 +54,8 @@ declare global {
         orgJGrapesConletsExampleHelloAlpine: HelloAlpineDataStore;
     }
 }
-
 const conletStates = new HelloAlpineDataStore();
 window.orgJGrapesConletsExampleHelloAlpine = conletStates;
-
-conletStates.onLoad = function(conletEl: HTMLElement, _isUpdate: boolean) {
-        conletStates.addConletState(conletEl);
-    };
-
-conletStates.onUnload = function(conletEl: HTMLElement, isUpdate: boolean) {
-        conletStates.removeConletState(conletEl, isUpdate);
-    };
 
 JGConsole.registerConletFunction(
     "org.jgrapes.webconlet.examples.helloalpine.HelloAlpineConlet",
