@@ -5,7 +5,7 @@
  */
 import Alpine from 'alpinejs';
 import { AashComponent, Attribute, Data, Renderer,
-  expressionConverter, booleanConverter, functionConverter
+  expressionConverter, booleanConverter, functionConverter, createFragment
 } from '../../AashUtil';
 import { Controller, TreeNode, ToggleVetoer, LabelSupplier
 } from './Controller';
@@ -23,6 +23,8 @@ export interface TreeViewData {
   collectPath: (el: HTMLElement) => string[];
   /** Resolves a node's label supplier to a string */
   label: (node: TreeNode) => string;
+  /** Retrieves the optional label id */
+  labelId: (node: TreeNode) => string | null;
   /** Click handler delegated to the controller */
   onClick: (event: Event) => void;
   /** Keyboard handler for tree navigation */
@@ -63,6 +65,26 @@ export interface TreeViewData {
  * </script>
  * ```
  *
+ * Label Replacement
+ * -----------------
+ * A node's text label can be replaced with arbitrary HTML by pairing a
+ * `labelId` in the data with a nested template. Set the `labelId`
+ * property on a {@link TreeNode} (e.g. `"labelId": "theApples"`).
+ * Then nest a `<template>` element with `provides-label="theApples"`
+ * as a direct child of the component. The template's content replaces
+ * the default label `<span>` for that node.
+ *
+ * Example:
+ * ```html
+ * <aash2-tree-view
+ *   roots='[{ "segment": "apples", "label": "Apples",
+ *             "labelId": "theApples", "children": [] }]'>
+ *   <template provides-label="theApples">
+ *     <span><svg>...</svg> Apples</span>
+ *   </template>
+ * </aash2-tree-view>
+ * ```
+ *
  * @class AashTreeView
  */
 @AashComponent()
@@ -70,6 +92,9 @@ export class AashTreeView extends HTMLElement {
 
   /** @internal Reactive state managed by AlpineJS */
   private readonly ajsData: TreeViewData;
+  private contentObserver = new MutationObserver(() => {
+      Alpine.nextTick(() => this.updateContent());
+  });
 
   constructor() {
     super();
@@ -87,11 +112,18 @@ export class AashTreeView extends HTMLElement {
         return this.ctrl.collectPath(el);
       },
 
-       label(node: TreeNode): string {
+      label(node: TreeNode): string {
         if (typeof node.label === 'function') {
           return node.label();
         }
         return node.label;
+      },
+
+      labelId(node: TreeNode): string | null {
+        if (node.labelId) {
+            return node.labelId;
+        }
+        return null;
       },
 
       onClick(event: Event) {
@@ -107,7 +139,11 @@ export class AashTreeView extends HTMLElement {
   protected connectedCallback() {
     this.ajsData.ctrl.setDomRoot(this);
   }
-
+  
+  protected disconnectedCallback() {
+    this.contentObserver.disconnect();
+  }
+  
   @Data()
   protected data(): object {
     return this.ajsData;
@@ -116,19 +152,44 @@ export class AashTreeView extends HTMLElement {
   /** @internal Renders the tree with Alpine directives. */
   @Renderer()
   protected render() {
-    this.innerHTML =
-      `<ul role="tree" x-data="{ items: ctrl.roots.length }" x-cloak>
+    this.prepend(createFragment(this, 
+      `<ul x-data="{ items: ctrl.roots.length }" role="tree" x-cloak>
         <template x-for="(node, index) in ctrl.roots" :key="index">
           <li x-data="AashTreeViewItem" x-bind="AashTreeViewItem">
-            <span x-text="label(node)"></span>
+            <span :data-label-id="labelId(node)" x-text="label(node)"></span>
             <template x-if="node.children">
               <aash2-tree-view-group></aash2-tree-view-group>
             </template>
           </li>
         </template>
-      </ul>`;
+      </ul>`));
+    this.updateContent();
   }
 
+  private updateContent() {
+    this.contentObserver.disconnect();
+
+    const items = this.querySelectorAll('[data-label-id]');
+    items.forEach(item => {
+        let labelId = item.getAttribute("data-label-id")!;
+        let provider = this.querySelector(
+            ":scope > template[provides-label=" + labelId + "]")
+        if (provider) {
+            const content = (provider as HTMLTemplateElement)
+                .content.cloneNode(true) as DocumentFragment;
+            content.firstElementChild?.setAttribute("data-label-id", labelId);
+            item.replaceWith(content);
+        }
+    });
+
+    this.contentObserver.observe(this, {
+      childList: true,
+      subtree: true,
+      attributes: false,
+      characterData: false,
+    });
+  }
+  
   /**
    * @internal Handles click events on tree items. Sets focus and either
    * toggles expansion or fires the selection callback.

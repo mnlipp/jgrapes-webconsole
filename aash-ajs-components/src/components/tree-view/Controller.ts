@@ -26,6 +26,10 @@ export type TreeNode = {
    */
   label: LabelSupplier;
   /**
+   * An optional label id rendered as `data-label-id`.
+   */
+  labelId?: string;
+  /**
    * Child nodes. An empty or absent array makes the node a leaf. Nodes with
    * non-empty children are expandable.
    */
