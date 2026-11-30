@@ -127,8 +127,8 @@ public class JGrapesJavadoc extends AbstractGenerator implements Renamable {
                 .resources(of(CodeContributionType).using(Supply, Expose))),
             "-overview", project().rootProject()
                 .directory().resolve("overview.md").toString(),
-            "-bottom", project().rootProject()
-                .directory().resolve("misc/javadoc.bottom.txt").toString(),
+            "-bottom", project().readString(project().rootProject()
+                .directory().resolve("misc/javadoc.bottom.txt")),
             "--allow-script-in-comments",
             "-Xdoclint:-html",
             "--add-stylesheet", project().rootProject()
