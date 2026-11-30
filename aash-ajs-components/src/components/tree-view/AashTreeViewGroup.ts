@@ -22,7 +22,7 @@ export class AashTreeViewGroup extends HTMLElement {
   protected render() {
     this.innerHTML =
       `<ul role="group" x-data="{ group: ctrl.toNode(path), items: 0 }"
-        x-init="items = group.children.length"
+        x-init="items = (group.children || []).length"
         x-show="expanded">
         <template x-for="(node, index) in group.children" :key="index">
           <li x-data="AashTreeViewItem" x-bind="AashTreeViewItem">
