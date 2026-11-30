@@ -262,6 +262,11 @@ public class Root extends AbstractRootProject implements Unpublishable {
             .tagFilter(new DefaultTagFilter().prepend(tagPrefix))
             .tagProcessor(new MavenStyleTagProcessor()
                 .ignoreBranches("testing/.*", "release/.*", "develop/.*"));
+
+        if (project instanceof VersionAdjuster adjuster) {
+            adjuster.adjust(evaluator);
+        }
+
         project.set(Version, evaluator.version());
         project.generator(VersionReporter::new);
         if (!(project instanceof Unpublishable)) {

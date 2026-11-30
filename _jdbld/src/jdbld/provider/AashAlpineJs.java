@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.util.stream.Stream;
 import jdbld.AashAjsComponents;
 import jdbld.Root;
+import jdbld.VersionAdjuster;
 import jdbld.console.Base;
 import org.jdrupes.builder.api.FileResource;
 import org.jdrupes.builder.api.FileTree;
@@ -35,9 +36,10 @@ import org.jdrupes.builder.java.JavaLibraryProject;
 import org.jdrupes.builder.java.JavaProject;
 import org.jdrupes.builder.java.JavaResourceTree;
 import static org.jdrupes.builder.java.JavaTypes.JavaResourceTreeType;
+import org.jdrupes.gitversioning.api.VersionEvaluator;
 
 public class AashAlpineJs extends AbstractProject
-        implements JavaProject, JavaLibraryProject {
+        implements JavaProject, JavaLibraryProject, VersionAdjuster {
 
     public AashAlpineJs() {
         super(name("org.jgrapes.webconsole.provider.aashalpinejs"));
@@ -59,5 +61,10 @@ public class AashAlpineJs extends AbstractProject
                         .resolve(Path.of("aash-alpinejs"))
                         .resolve(Path.of("src").relativize(p))))
             .provideResources(of(JavaResourceTreeType));
+    }
+
+    @Override
+    public void adjust(VersionEvaluator evaluator) {
+        evaluator.subDirectory(project(AashAjsComponents.class).directory());
     }
 }
