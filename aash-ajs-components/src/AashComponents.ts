@@ -11,6 +11,7 @@ import './components/modal-dialog/AashModalDialog';
 import './components/disclosure/AashDisclosureButton';
 import './components/tree-view/AashTreeView';
 import './components/accordion/AashAccordion';
+import './components/vertical-splitter/AashVerticalSplitter';
 
 export * from './AashUtil';
 export { AashComponent, createFragment } from './AashUtil';
@@ -20,3 +21,5 @@ export { AashModalDialog } from './components/modal-dialog/AashModalDialog';
 export { AashDisclosureButton } from './components/disclosure/AashDisclosureButton';
 export { AashTreeView } from './components/tree-view/AashTreeView';
 export { AashAccordion } from './components/accordion/AashAccordion';
+export { AashVerticalSplitter }
+  from './components/vertical-splitter/AashVerticalSplitter';
