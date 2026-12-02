@@ -201,5 +201,5 @@ GitHub Actions installs `openjdk-25-jdk`, `xmlstarlet`, `graphviz`; sets
 
 ## Further information
 
- - When working on files in `aash-ajs-components` read 
-   files `aash-ajs-components/*.md` first.
+- When working on files in `aash-ajs-components` read 
+  files `aash-ajs-components/*.md` first.
