@@ -24,7 +24,7 @@ Build tool is **jdbld** (JDrupes-Builder).
 ./jdbld -h                  # List available commands
 ```
 
-Command can be run for sub-projects only, e.g. `./jdbld aash-lit-components::build`.
+Command can be run for sub-projects only, e.g. `./jdbld aash-ajs-components::build`.
 
 ### Java Requirements
 
@@ -56,7 +56,6 @@ Flat monorepo — each module is a root-level directory:
 | `org.jgrapes.webconlet.*` | Conlets (web widgets) | `locallogin`, `oidclogin`, `sysinfo` |
 | `aash-ajs-components` | Shared AlpineJS component library (unpublished) | — |
 | `aash-vue-components` | Shared Vue component library (unpublished) | — |
-| `aash-lit-components` | Shared Lit component library (unpublished) | — |
 | `WebConsoleTest` | Merged test project (unpublished) | — |
 | `WebConsoleExample` | Demo uber-jar (unpublished, excluded from `build`) | — |
 | `WebConsoleOSGiTest` | OSGi runtime test (unpublished) | — |
@@ -121,8 +120,7 @@ Modules that compile TypeScript (19 total):
 - **Console**: `org.jgrapes.webconsole.alpinejs`, `org.jgrapes.webconsole.base`,
   `org.jgrapes.webconsole.vuejs`
 - **Providers**: `org.jgrapes.webconsole.provider.aashalpinejs` (repackages
-  aash-ajs-components), `org.jgrapes.webconsole.provider.aashlit` (repackages
-  aash-lit-components),
+  aash-ajs-components),
   `org.jgrapes.webconsole.provider.chartjs`,
   `org.jgrapes.webconsole.provider.jgwcvuecomponents`,
   `org.jgrapes.webconsole.provider.lit` (repackages Lit npm dist),
@@ -133,8 +131,7 @@ Modules that compile TypeScript (19 total):
   `org.jgrapes.webconlet.jmxbrowser`,
   `org.jgrapes.webconlet.examples.helloalpine`,
   `org.jgrapes.webconlet.examples.hellosolid`
-- **Libraries**: `aash-ajs-components`, `aash-lit-components`,
-  `aash-vue-components`
+- **Libraries**: `aash-ajs-components`, `aash-vue-components`
 
 Repackaging providers take pre-compiled JS from `node_modules` or sibling
 `lib/` and rewrite import paths via Rollup's `paths` function. Their source
@@ -201,3 +198,8 @@ GitHub Actions installs `openjdk-25-jdk`, `xmlstarlet`, `graphviz`; sets
   compile-only, `Reveal` for optional forwarding.
 - Merged test projects implement `MergedTestProject` and compile from `test/`
   instead of `src/`.
+
+## Further information
+
+ - When working on files in `aash-ajs-components` read 
+   files `aash-ajs-components/*.md` first.

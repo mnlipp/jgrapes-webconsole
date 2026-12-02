@@ -272,6 +272,33 @@ and content slots.
 3. **Observer is childList-only** — watching `childList: true` on the host
    catches added/removed templates without triggering on inner changes.
 
+## Styling
+
+This library provides **headless** (unstyled) components. Only the styles
+strictly required for correct layout and interaction are defined — for
+example, `display: flex`, `position`, sizing, or `cursor` values that
+enable the component's behavior.
+
+All built-in styles are injected into `document.head` via an `injectStyles()`
+function at the bottom of each component's source file. A sentinel attribute
+on the `<style>` element ensures injection happens only once per page.
+
+Because styles live in a shared `<style>` block rather than inline, they are
+straightforward to override. Simply add your own CSS rules with equal or
+higher specificity after the library's scripts load:
+
+```css
+/* Override the splitter bar width and color */
+.aash-splitter-bar {
+    width: 6px;
+    background: #4a90d9;
+}
+```
+
+When extending a component, keep inline styles to reactive values only
+(e.g. dynamic widths via `:style`). Structural styles belong in the
+`injectStyles()` block so consumers can customize them.
+
 ## Building
 
 ```bash
