@@ -159,12 +159,9 @@ export class AashVerticalSplitter extends HTMLElement {
   protected render() {
     const fragment = this.ownerDocument.createRange()
       .createContextualFragment(
-        `<div class="aash-vertical-splitter"
-              style="display:flex; flex-direction:row;
-                     height:100%; width:100%; overflow:hidden">
+        `<div class="aash-vertical-splitter">
           <div id="${this.leftPanelId}" class="aash-splitter-panel aash-splitter-left"
-               :style="'width:' + (splitFraction * 100) + '%; ' +
-                       'overflow:auto; min-width:0'">
+               :style="'width:' + (splitFraction * 100) + '%'">
           </div>
           <div class="aash-splitter-bar"
                role="separator"
@@ -179,19 +176,16 @@ export class AashVerticalSplitter extends HTMLElement {
                @touchend="endTouchDrag"
                @keydown="handleKey"
                x-bind:data-dragging="isDragging ? 'true' : 'false'"
-               :style="'width:4px; flex-shrink:0; background:#999; border:none; ' +
-                 (disabled
-                   ? 'cursor:default; opacity:0.4'
-                   : 'cursor:col-resize')">
+               x-bind:class="disabled ? 'aash-splitter-bar--disabled' : ''">
           </div>
           <div id="${this.rightPanelId}" class="aash-splitter-panel aash-splitter-right"
-               :style="'width:' + ((1 - splitFraction) * 100) + '%; ' +
-                       'overflow:auto; min-width:0'">
+               :style="'width:' + ((1 - splitFraction) * 100) + '%'">
           </div>
         </div>`);
     this.appendChild(fragment);
     this.updateContent();
   }
+
 
   /** @internal Wires templates to panel targets via x-teleport. */
   private updateContent() {
@@ -448,5 +442,43 @@ export class AashVerticalSplitter extends HTMLElement {
     this.minFractionRight = value;
   }
 }
+/**
+ * Injects the global styles for the vertical splitter once.
+ */
+const injectStyles = () => {
+  if (!document.querySelector('style[aash-vertical-splitter-styles]')) {
+    const style = document.createElement('style');
+    style.setAttribute('aash-vertical-splitter-styles', '');
+    style.textContent = `
+.aash-vertical-splitter {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    overflow: hidden;
+}
+
+.aash-splitter-panel {
+    overflow: auto;
+    min-width: 0;
+}
+
+.aash-splitter-bar {
+    width: 4px;
+    flex-shrink: 0;
+    background: #999;
+    border: none;
+    cursor: col-resize;
+    transition: background 0.15s;
+}
+
+.aash-splitter-bar--disabled {
+    cursor: default;
+    opacity: 0.4;
+}`;
+    document.head.appendChild(style);
+  }
+};
+
+injectStyles();
 
 customElements.define('aash2-vertical-splitter', AashVerticalSplitter);
