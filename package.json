@@ -15,7 +15,7 @@
         "rollup-plugin-typescript2": "^0.37.0",
         "rollup-plugin-vue": "^6.0.0",
         "sass": "^1.97.3",
-        "terser": "^5.46.0",
+        "terser": "^5.51.4",
         "tslib": "^2.8.1",
         "typedoc": "^0.28.17",
         "typedoc-plugin-missing-exports": "^4.1.2",
