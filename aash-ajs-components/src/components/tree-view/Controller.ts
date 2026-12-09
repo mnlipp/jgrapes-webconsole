@@ -292,21 +292,61 @@ export class Controller {
     if (!data) {
         return;
     }
+
+    // Single-path mode: expanding a different branch closes old first.
+    if (this._singlePath && !data.expanded && this._lastExpanded
+        && (path.length < this._lastExpanded.length
+            || !this._lastExpanded.every(
+              (value, index) => path[index] === value))) {
+      this.toggleExpandedSinglePath(path, data, event);
+      return;
+    }
+
+    // Normal (non-single-path or collapsing) case.
     const newState = this._onToggle(path, !data.expanded, event);
     if (newState === data.expanded) {
         return;
     }
     if (newState) {
-        if (this._singlePath && this._lastExpanded
-          && (path.length < this._lastExpanded.length
-              || !this._lastExpanded.every(
-                (value, index) => path[index] === value))) {
-          const last = this.toItemData(this._lastExpanded);
-          last.expanded = false;
-        }
         this._lastExpanded = path;
     }
     data.expanded = newState;
+  }
+  
+  /**
+   * @internal Handles toggle in single-path mode: fires a collapse callback
+   * for the previously expanded path, then an expand callback for the new path.
+   * Aborts if either callback vetoes. Restores old state on expand veto.
+   * @param path segment path from root (the new node to expand)
+   * @param data Alpine data object for the new node
+   * @param event the triggering DOM event
+   * @returns true if the toggle succeeded
+   */
+  private toggleExpandedSinglePath(path: string[], data: any,
+      event: Event): boolean {
+    const oldData = this.toItemData(this._lastExpanded);
+    if (!oldData) {
+        return false;
+    }
+
+    // 1. Ask to close the previously expanded path.
+    const keepOldOpen = this._onToggle(this._lastExpanded, false, event);
+    if (keepOldOpen) {
+        return false;
+    }
+
+    // 2. Ask to expand the new path.
+    const newState = this._onToggle(path, true, event);
+    if (!newState) {
+        // Expand vetoed: restore old path.
+        oldData.expanded = true;
+        return false;
+    }
+
+    oldData.expanded = false;
+    this._lastExpanded = path;
+    data.expanded = true;
+    return true;
   }
 
   /**
