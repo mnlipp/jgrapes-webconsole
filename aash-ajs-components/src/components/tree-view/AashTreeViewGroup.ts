@@ -24,7 +24,7 @@ export class AashTreeViewGroup extends HTMLElement {
       `<ul role="group" x-data="{ group: ctrl.toNode(path), items: 0 }"
         x-init="items = (group.children || []).length"
         x-show="expanded">
-        <template x-for="(node, index) in group.children" :key="index">
+        <template x-for="(node, index) in group.children" :key="node.segment">
           <li x-data="AashTreeViewItem" x-bind="AashTreeViewItem">
             <span :data-label-id="labelId(node)" x-text="label(node)"></span>
             <template x-if="node.children">

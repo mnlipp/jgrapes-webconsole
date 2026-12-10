@@ -65,6 +65,9 @@ export interface TreeViewData {
  * </script>
  * ```
  *
+ * For all nodes within the `roots` list or a `children` list, the
+ * segment ids must be unique.
+ * 
  * Label Replacement
  * -----------------
  * A node's text label can be replaced with arbitrary HTML by pairing a
@@ -154,7 +157,7 @@ export class AashTreeView extends HTMLElement {
   protected render() {
     this.prepend(createFragment(this, 
       `<ul x-data="{}" role="tree" x-cloak>
-        <template x-for="(node, index) in ctrl.roots" :key="index">
+        <template x-for="(node, index) in ctrl.roots" :key="node.segment">
           <li x-data="AashTreeViewItem" x-bind="AashTreeViewItem">
             <span :data-label-id="labelId(node)" x-text="label(node)"></span>
             <template x-if="node.children">
