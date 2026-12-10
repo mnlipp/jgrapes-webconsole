@@ -26,8 +26,10 @@ import java.util.List;
 import java.util.ListIterator;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.PropertyResourceBundle;
 import java.util.ResourceBundle;
 import java.util.ResourceBundle.Control;
+import java.util.Set;
 
 /**
  * A {@link Control} that implements a special lookup
@@ -104,8 +106,16 @@ public class ConsoleResourceBundleControl extends Control {
             if (inStream == null) {
                 continue;
             }
-            props.load(inStream);
-            inStream.close();
+            // Load via PropertyResourceBundle to comply with
+            // resource bundle encoding rules
+            var newProps = new PropertyResourceBundle(inStream) {
+                @Override
+                protected Set<String> handleKeySet() {
+                    return super.handleKeySet();
+                }
+            };
+            newProps.handleKeySet()
+                .forEach(k -> props.put(k, newProps.getObject(k)));
             if (bundle == null) {
                 bundle = new ConsoleResourceBundle(props);
             }
