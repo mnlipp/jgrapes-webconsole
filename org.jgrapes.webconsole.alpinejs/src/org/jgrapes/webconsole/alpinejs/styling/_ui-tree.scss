@@ -30,7 +30,7 @@
             
         }
 
-        li[aria-expanded] {
+        li[aria-expanded]:not([aria-expanded="undefined"]) {
 
             &[aria-expanded="false"] > ul {
                 display: none;

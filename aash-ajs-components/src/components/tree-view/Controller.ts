@@ -408,11 +408,14 @@ export class Controller {
   /**
    * @internal Returns the aria-expanded value for the path.
    * @param path segment path from root
-   * @returns "true" / "false" if expandable, null for leaf nodes
+   * @returns "true" / "false" if expandable, undefined for leaf nodes
    */
-  ariaExpanded(path: string[]): string | null {
+  ariaExpanded(path: string[]): string | undefined {
     if (!this.isExpandable(path)) {
-      return null;
+      // Usually, null would be returned and the attribute isn't rendered.
+      // However, Alpine always renders aria-expanded, even if null (see
+      // Alpine's attributeShouldntBePreservedIfFalsy).
+      return undefined;
     }
     return String(this.isExpanded(path));
   }

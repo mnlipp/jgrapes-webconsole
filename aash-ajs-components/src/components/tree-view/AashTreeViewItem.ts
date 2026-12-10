@@ -72,15 +72,12 @@ Alpine.bind('AashTreeViewItem', () => ({
   },
 
   /**
-   * Sets aria-expanded for nodes with children. Returns null (omitted) for
+   * Sets aria-expanded for nodes with children. Returns "undefined" for
    * leaf nodes to indicate they are not expandable.
    */
   ':aria-expanded'() {
     const data = this as any as TreeViewItemData;
-    if (data.node.children) {
-      return data.expanded;
-    }
-    return null;
+    return data.ctrl.ariaExpanded(data.collectPath(data.$el));
   },
 
   /** Sets tabindex=0 for the focused item, -1 for all others. */
