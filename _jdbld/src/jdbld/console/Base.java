@@ -41,8 +41,8 @@ public class Base extends AbstractProject
             .addRepositories(get(LookupRepositories))
             .resolve("org.jgrapes:org.jgrapes.core:[1.22.1,2)",
                 "org.jgrapes:org.jgrapes.util:[1.38.0,2)",
-                "org.jgrapes:org.jgrapes.io:[2.12.1,3)",
-                "org.jgrapes:org.jgrapes.http:[3.5.0,4)",
+                "org.jgrapes:org.jgrapes.io:[2.13.1,3)",
+                "org.jgrapes:org.jgrapes.http:[3.6.0,4)",
                 "org.freemarker:freemarker:[2.3.31,2.4)",
                 "com.fasterxml.jackson.core:jackson-databind:2.18.0",
                 "jakarta.mail:jakarta.mail-api:[2.1.3,3)"));
