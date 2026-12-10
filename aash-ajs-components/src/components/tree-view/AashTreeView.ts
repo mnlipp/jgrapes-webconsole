@@ -153,7 +153,7 @@ export class AashTreeView extends HTMLElement {
   @Renderer()
   protected render() {
     this.prepend(createFragment(this, 
-      `<ul x-data="{ items: ctrl.roots.length }" role="tree" x-cloak>
+      `<ul x-data="{}" role="tree" x-cloak>
         <template x-for="(node, index) in ctrl.roots" :key="index">
           <li x-data="AashTreeViewItem" x-bind="AashTreeViewItem">
             <span :data-label-id="labelId(node)" x-text="label(node)"></span>

@@ -62,7 +62,7 @@ Alpine.bind('AashTreeViewItem', () => ({
   /** Sets aria-setsize to the number of sibling items. */
   ':aria-setsize'() {
     const data = this as any as TreeViewItemData;
-    return data.items;
+    return data.ctrl.roots.length;
   },
 
   /** Sets aria-posinset to the 1-based position among siblings. */
