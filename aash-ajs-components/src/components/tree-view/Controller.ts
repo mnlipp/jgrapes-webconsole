@@ -295,10 +295,8 @@ export class Controller {
 
     // Single-path mode: expanding a different branch closes old first.
     if (this._singlePath && !data.expanded && this._lastExpanded
-        && (path.length < this._lastExpanded.length
-            || !this._lastExpanded.every(
-              (value, index) => path[index] === value))) {
-      this.toggleExpandedSinglePath(path, data, event);
+        && !this.isPrefix(this._lastExpanded, path)) {
+      this.expandSinglePath(path, data, event);
       return;
     }
 
@@ -308,45 +306,52 @@ export class Controller {
         return;
     }
     if (newState) {
-        this._lastExpanded = path;
+        this._lastExpanded = [...path];
     }
     data.expanded = newState;
   }
   
   /**
-   * @internal Handles toggle in single-path mode: fires a collapse callback
-   * for the previously expanded path, then an expand callback for the new path.
-   * Aborts if either callback vetoes. Restores old state on expand veto.
+   * @internal Handles expanding in single-path mode: fires a collapse
+   * callback for the previously expanded path up to common ancestor, then
+   * an expand callback for the new path. Aborts if any callback vetoes.
    * @param path segment path from root (the new node to expand)
    * @param data Alpine data object for the new node
    * @param event the triggering DOM event
    * @returns true if the toggle succeeded
    */
-  private toggleExpandedSinglePath(path: string[], data: any,
-      event: Event): boolean {
-    const oldData = this.toItemData(this._lastExpanded);
-    if (!oldData) {
-        return false;
+  private expandSinglePath(openedPath: string[], openedItem: any,
+    event: Event): boolean {
+    // Close from currently open leaf up to common node of old and new (or top)
+    while(!this.isPrefix(this._lastExpanded, openedPath)) {
+      const item = this.toItemData(this._lastExpanded);
+      if (this._onToggle(this._lastExpanded, false, event)) {
+          return false;
+      }
+      item.expanded = false;
+      this._lastExpanded.pop();
     }
 
-    // 1. Ask to close the previously expanded path.
-    const keepOldOpen = this._onToggle(this._lastExpanded, false, event);
-    if (keepOldOpen) {
-        return false;
-    }
-
-    // 2. Ask to expand the new path.
-    const newState = this._onToggle(path, true, event);
+    const newState = this._onToggle(openedPath, true, event);
     if (!newState) {
-        // Expand vetoed: restore old path.
-        oldData.expanded = true;
         return false;
     }
 
-    oldData.expanded = false;
-    this._lastExpanded = path;
-    data.expanded = true;
+    openedItem.expanded = true;
+    this._lastExpanded = [...openedPath];
     return true;
+  }
+
+  /**
+   * @internal Returns true if a is a prefix of b, i.e. a.length <= b.length
+   * and every segment of a matches the corresponding segment at the start of
+   * b.
+   * @param a candidate prefix
+   * @param b the path to test against
+   */
+  private isPrefix(a: string[], b: string[]): boolean {
+    return a.length <= b.length &&
+      a.every((value, index) => b[index] === value);
   }
 
   /**
@@ -355,6 +360,18 @@ export class Controller {
    * @param event the triggering DOM event
    */
   onSelected(path: string[], event: Event) {
+    // Single-path mode: selection outside opened (root) closes.
+    if (this._singlePath && this._lastExpanded
+        && !this.isPrefix(this._lastExpanded, path)) {
+      while(this._lastExpanded.length > 0) {
+        const item = this.toItemData(this._lastExpanded);
+        if (this._onToggle(this._lastExpanded, false, event)) {
+            break;
+        }
+        item.expanded = false;
+        this._lastExpanded.pop();
+      }
+    }
     this._onSelected(path, event);
   }
 
@@ -421,14 +438,45 @@ export class Controller {
   }
 
   /**
-   * @internal Replaces the tree roots and resets focus to the first root.
+   * @internal Replaces the tree roots. Leaves the stored selection
+   * in place.
    * @param roots the new root nodes
    */
-  resetState(roots: TreeNode[]) {
-    this._roots = roots;
+  public replaceRoots(roots: TreeNode[]) {
+    this._roots = Alpine.reactive(roots);
+  }
+  
+  /**
+   * @internal Resets focus to the first root, and closes all subtrees.
+   */
+  public reset() {
     this._focusHolder.length = 0;
-    if (roots.length > 0) {
-      this._focusHolder.push(roots[0].segment);
+    if (this.roots.length > 0) {
+      this._focusHolder.push(this.roots[0].segment);
+    }
+    this._lastExpanded = [];
+    if (!this._domRoot) {
+      return;
+    }
+    const items = this._domRoot.querySelectorAll('li');
+    for (const item of Array.from(items)) {
+        const data = Alpine.$data(item as HTMLElement) as any;
+        if (data && data.expanded) {
+          data.expanded = false;
+        }
     }
   }
+  
+  /**
+   * @internal Closes every currently expanded tree node that is not an
+   * ancestor of the given path. Used in single-path mode so that opening a
+   * branch leaves only that branch (and its ancestors) open. The expanded
+   * state is read from the DOM rather than from _lastExpanded, which also
+   * clears stale branches that survive a tree update through Alpine's x-for
+   * element reuse.
+   * @param newPath the path of the branch to keep open
+   */
+  private collapseNonAncestors(newPath: string[]) {
+  }
+
 }

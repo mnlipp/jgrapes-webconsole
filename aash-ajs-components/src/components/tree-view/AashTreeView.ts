@@ -13,6 +13,9 @@ import { Controller, TreeNode, ToggleVetoer, LabelSupplier
 import './AashTreeViewGroup';
 import './AashTreeViewItem';
 
+// Reexport
+export { ToggleVetoer } from './Controller';
+
 /**
  * @internal AlpineJS reactive data definition for the tree view component.
  */
@@ -294,12 +297,21 @@ export class AashTreeView extends HTMLElement {
   }
 
   /**
-   * Replaces the root tree nodes and resets focus to the first root.
+   * Replaces the root tree nodes. Any selections in the previous tree
+   * that have a path which is still valid in the new tree are left
+   * intact.
    * @param roots the new root nodes
    */
   @Attribute('roots')
   set roots(roots: TreeNode[]) {
-    this.ajsData.ctrl.resetState(roots);
+    this.ajsData.ctrl.replaceRoots(roots);
+  }
+
+  /**
+   * Resets focus to the first root, and closes all subtrees.
+   */
+  public reset() {
+    this.ajsData.ctrl.reset();
   }
 
   /**
