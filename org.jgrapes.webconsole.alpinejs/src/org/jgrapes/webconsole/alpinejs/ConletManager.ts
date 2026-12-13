@@ -140,6 +140,40 @@ export class ConletManager {
             xtraInfo: Object) {
         this.lastXtraInfo = xtraInfo;
     }
+
+    /**
+     * Reorders the views according to the given panel order (as
+     * returned by the `on-reorder` callback of the console tablist),
+     * then sends the new layout to the server. Panels that do not
+     * correspond to a view (e.g. the overview tab) are ignored.
+     *
+     * @param panelOrder the new panel order (array of panel ids)
+     */
+    reorderViews(panelOrder: string[]) {
+        const prefix = "conlet-panel-";
+        const reordered: ConletView[] = [];
+        for (const panelId of panelOrder) {
+            if (!panelId.startsWith(prefix)) {
+                continue;
+            }
+            const conletId = panelId.substring(prefix.length);
+            const view = this.views.find(v => v.id === conletId);
+            if (view) {
+                reordered.push(view);
+            }
+        }
+        // Defensive: keep views missing from the panel order (this
+        // should not happen, but never drop a view).
+        for (const view of this.views) {
+            if (!reordered.includes(view)) {
+                reordered.push(view);
+            }
+        }
+        // Replace in place to preserve the reactive array identity
+        // the template's x-for is bound to.
+        this.views.splice(0, this.views.length, ...reordered);
+        this.layoutChanged();
+    }
     
     layoutChanged() {
         let gridItems: HTMLElement[] = [];

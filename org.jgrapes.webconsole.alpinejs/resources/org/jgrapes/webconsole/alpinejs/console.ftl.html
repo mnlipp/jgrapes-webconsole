@@ -37,7 +37,8 @@
   <main role="main">
 
   <div class="consoleAlpineJs">
-    <aash2-tablist id="consoleTabs">
+    <aash2-tablist id="consoleTabs"
+        on-reorder="order => $consoleRenderer.conletMgr.reorderViews(order)">
       <template provides="remove-label">
         <span class="as-icon" data-purpose="remove-item"
           :aria-label="$consoleRenderer.localize('Remove')">
