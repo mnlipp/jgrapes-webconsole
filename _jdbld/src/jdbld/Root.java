@@ -384,6 +384,7 @@ public class Root extends AbstractRootProject implements Unpublishable {
                         "Bundle-Version", bundleVersion));
             if (project.name().startsWith("org.jgrapes.")) {
                 project.dependency(Supply, BndBaseliner::new)
+                    .addRepositories(project.get(LookupRepositories))
                     .instruction("-diffignore", "Git-Descriptor, Git-SHA");
             }
         }
