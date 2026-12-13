@@ -52,6 +52,17 @@
   [data-aash-role="accordion"] [role=region][hidden] {
     height: 0;
   }
+
+  /* During tab reordering, open a 5px slot on the targeted side of
+     the target tab to show where the tab will be dropped. The slot is
+     a pseudo-element, so it is part of the tab's box and a valid drop
+     target (a margin would sit outside the box and fail the drop). */
+  aash2-tablist [role="tab"][data-drop-target="before"]::before,
+  aash2-tablist [role="tab"][data-drop-target="after"]::after {
+    content: "";
+    display: inline-block;
+    width: 5px;
+  }
   
   div.paragraph {
     display: block;
@@ -115,22 +126,35 @@
       <details>
         <summary><h2>AashTablist Demo</h2></summary>
 
-        <p>
-          <aash2-tablist id="demoTabs">
-            <template provides="tab" panel-id="panel-1">
-              <span>Tab 1</span>
-            </template>
-            <template provides="tab" panel-id="panel-2">
-              <span>Tab 2</span>
-            </template>
-            <template provides="tab" panel-id="panel-3">
-              <span>Tab 3</span>
-            </template>
-            <template provides="remove-label">
-              <span>x</span>
-            </template>
-          </aash2-tablist>
-        </p>
+        <div x-data="{ lastOrder: [] }">
+          <p>
+            Tabs can be reordered by dragging them, or by pressing
+            <kbd>Alt</kbd>+<kbd>Arrow</kbd> keys.
+          </p>
+
+          <p>
+            Current order:
+            <strong x-text="lastOrder.join(' → ')"></strong>
+          </p>
+
+          <p>
+            <aash2-tablist id="demoTabs"
+                on-reorder="order => lastOrder = order">
+              <template provides="tab" panel-id="panel-1">
+                <span>Tab 1</span>
+              </template>
+              <template provides="tab" panel-id="panel-2">
+                <span>Tab 2</span>
+              </template>
+              <template provides="tab" panel-id="panel-3">
+                <span>Tab 3</span>
+              </template>
+              <template provides="remove-label">
+                <span>x</span>
+              </template>
+            </aash2-tablist>
+          </p>
+        </div>
         
         <div id="panel-1" role="tabpanel">
           <h2>Panel One</h2>

@@ -4,13 +4,28 @@
  */
 import Alpine from 'alpinejs';
 import {
-  AashComponent, Attribute, Data, Renderer, aashId
+  AashComponent, Attribute, Data, Renderer, expressionConverter, aashId
 } from '../../AashUtil';
 
 interface PanelData {
   panelId: string;
   removeCallback: string | null;
   labelTarget: string;
+}
+
+/** @internal Position of a drop relative to a tab. */
+type DropPosition = 'before' | 'after';
+
+/** @internal Reactive drop indicator. */
+interface DropTarget {
+  panelId: string;
+  position: DropPosition;
+}
+
+/** @internal Reactive offset of a touch-dragged tab. */
+interface DragOffset {
+  x: number;
+  y: number;
 }
 
 /**
@@ -21,11 +36,27 @@ interface TablistData {
   selected: string | null;
   isVertical: boolean;
   removeLabel: string;
+  dragPanelId: string | null;
+  dropTarget: DropTarget | null;
+  dragOffset: DragOffset | null;
   selectPanel: (panelId: string) => void;
   onKey: (event: KeyboardEvent) => void;
   teleportLabel(panelId: string, labelTarget: string): void;
   runRemoveCallback(callback: string): void;
+  startDrag(event: DragEvent, panelId: string): void;
+  overDrag(event: DragEvent, panelId: string): void;
+  leaveDrag(event: DragEvent, panelId: string): void;
+  dropDrag(event: DragEvent, panelId: string): void;
+  endDrag(): void;
+  startTouchDrag(event: TouchEvent, panelId: string): void;
+  moveTouchDrag(event: TouchEvent): void;
+  endTouchDrag(event: TouchEvent): void;
+  cancelTouchDrag(event: TouchEvent): void;
+  tabDragStyle(panelId: string): string;
 }
+
+/** @internal Minimum touch movement that starts a drag. */
+const TOUCH_DRAG_THRESHOLD = 6;
 
 /**
  * Generates a
@@ -39,6 +70,51 @@ interface TablistData {
  * The template content becomes the tab label.
  * An optional `remove-callback` attribute is evaluated as an Alpine
  * expression.
+ *
+ * Tabs can be reordered by dragging them with the mouse, or by
+ * touching and dragging them on touch devices. While a tab has
+ * focus, `Alt`+`ArrowLeft`/`Alt`+`ArrowRight`
+ * (`Alt`+`ArrowUp`/`Alt`+`ArrowDown` for a vertical tablist) moves it
+ * by one position. After a successful reorder, an optional
+ * `on-reorder` attribute is evaluated as an Alpine expression with the
+ * new panel order (an array of panel ids) as its argument.
+ *
+ * Note: the pointer cursor during a native HTML5 drag is controlled
+ * by the browser, so setting `cursor` on the tab elements has no
+ * effect while dragging. Add your own hover cursor (e.g. `grab`) if
+ * you want one.
+ *
+ * The `data-drop-target` attribute marks the tab that is the current
+ * drop location during a drag; its value (`before` or `after`)
+ * indicates where the dragged tab will be inserted. The library does
+ * not style this. Add your own rules to show the insertion point. A
+ * pseudo-element works well here, because it becomes part of the
+ * tab's box and is therefore a valid drop target (a margin would lie
+ * outside the box and fail the drop).
+ *
+ * For a horizontal tablist:
+ *
+ * ```css
+ * aash2-tablist [role="tab"][data-drop-target="before"]::before,
+ * aash2-tablist [role="tab"][data-drop-target="after"]::after {
+ *     content: "";
+ *     display: inline-block;
+ *     width: 5px;
+ * }
+ * ```
+ *
+ * For a vertical tablist, open the gap vertically instead:
+ *
+ * ```css
+ * aash2-tablist [role="tablist"][aria-orientation="vertical"]
+ *     [role="tab"][data-drop-target="before"]::before,
+ * aash2-tablist [role="tablist"][aria-orientation="vertical"]
+ *     [role="tab"][data-drop-target="after"]::after {
+ *     content: "";
+ *     display: block;
+ *     height: 5px;
+ * }
+ * ```
  *
  * The DOM is generated as shown in the
  * [WAI-ARIA Authoring Practices 1.1](https://www.w3.org/TR/wai-aria-practices-1.1/examples/tabs/tabs-2/tabs.html)
@@ -72,6 +148,16 @@ export class AashTablist extends HTMLElement {
       Alpine.nextTick(() => this.updateContent());
   });
 
+  /** @internal Panel id of the tab a touch drag started on */
+  private touchPanelId: string | null = null;
+  /** @internal Start position of the current touch drag */
+  private touchStartX = 0;
+  private touchStartY = 0;
+  /** @internal Whether the current touch drag has started */
+  private touchDragging = false;
+  /** @internal Callback invoked after a successful reorder */
+  private onReorderCb: ((order: string[]) => void) | null = null;
+
   constructor() {
     super();
     const element = this;
@@ -79,6 +165,9 @@ export class AashTablist extends HTMLElement {
       panels: [],
       selected: null as string | null,
       removeLabel: "<span>X</span>",
+      dragPanelId: null as string | null,
+      dropTarget: null as DropTarget | null,
+      dragOffset: null as DragOffset | null,
 
       get isVertical() {
         return element.isVertical;
@@ -104,6 +193,46 @@ export class AashTablist extends HTMLElement {
         if (callback) {
             Alpine.evaluate(element, callback);
         }          
+      },
+
+      startDrag(event: DragEvent, panelId: string) {
+        element.startDrag(event, panelId);
+      },
+
+      overDrag(event: DragEvent, panelId: string) {
+        element.overDrag(event, panelId);
+      },
+
+      leaveDrag(event: DragEvent, panelId: string) {
+        element.leaveDrag(event, panelId);
+      },
+
+      dropDrag(event: DragEvent, panelId: string) {
+        element.dropDrag(event, panelId);
+      },
+
+      endDrag() {
+        element.endDrag();
+      },
+
+      startTouchDrag(event: TouchEvent, panelId: string) {
+        element.startTouchDrag(event, panelId);
+      },
+
+      moveTouchDrag(event: TouchEvent) {
+        element.moveTouchDrag(event);
+      },
+
+      endTouchDrag(event: TouchEvent) {
+        element.endTouchDrag(event);
+      },
+
+      cancelTouchDrag(event: TouchEvent) {
+        element.cancelTouchDrag(event);
+      },
+
+      tabDragStyle(panelId: string) {
+        return element.tabDragStyle(panelId);
       }
     } satisfies TablistData);
   }
@@ -121,9 +250,21 @@ export class AashTablist extends HTMLElement {
           :aria-orientation="isVertical ? 'vertical' : 'horizontal'"
           @keydown="onKey" @keyup="onKey" x-cloak>
         <template x-for="panel of panels" :key="panel.panelId">
-          <span :id="panel.panelId + '-tab'" role="tab" data-aash-tab
+          <span :id="panel.panelId + '-tab'" role="tab"
+            draggable="true"
             :aria-selected="selected == panel.panelId ? 'true' : 'false'"
-            :aria-controls="panel.panelId"><button
+            :aria-controls="panel.panelId"
+            :data-dragging="dragPanelId == panel.panelId ? '' : null"
+            :data-drop-target="dropTarget
+                && dropTarget.panelId == panel.panelId
+                ? dropTarget.position : null"
+            :style="tabDragStyle(panel.panelId)"
+            @dragstart="startDrag($event, panel.panelId)"
+            @dragover="overDrag($event, panel.panelId)"
+            @dragleave="leaveDrag($event, panel.panelId)"
+            @drop="dropDrag($event, panel.panelId)"
+            @dragend="endDrag()"
+            @touchstart="startTouchDrag($event, panel.panelId)"><button
               type="button" :id="panel.labelTarget"
               :tabindex="selected == panel.panelId ? 0 : -1"
               @click="selectPanel(panel.panelId)"
@@ -184,6 +325,10 @@ export class AashTablist extends HTMLElement {
 
   disconnectedCallback() {
     this.contentObserver.disconnect();
+    document.removeEventListener('touchmove', this.ajsData.moveTouchDrag);
+    document.removeEventListener('touchend', this.ajsData.endTouchDrag);
+    document.removeEventListener('touchcancel',
+        this.ajsData.cancelTouchDrag);
   }
   
   /** @internal Sets up a tabpanel element with required attributes. */
@@ -255,7 +400,295 @@ export class AashTablist extends HTMLElement {
       this.selectPanel(panels[prevPanel].panelId);
     }
   }
-  
+
+  /** @internal Starts a mouse drag on a tab. */
+  private startDrag(event: DragEvent, panelId: string): void {
+    this.ajsData.dragPanelId = panelId;
+    if (event.dataTransfer) {
+      event.dataTransfer.setData('text/plain', panelId);
+      event.dataTransfer.effectAllowed = 'move';
+    }
+  }
+
+  /** @internal Updates the drop indicator during a mouse drag. */
+  private overDrag(event: DragEvent, panelId: string): void {
+    if (!this.ajsData.dragPanelId || panelId === this.ajsData.dragPanelId) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
+    this.setDropTarget(panelId,
+        this.dropPositionAt(event.clientX, event.clientY, panelId));
+  }
+
+  /** @internal Clears the drop indicator when leaving a tab. */
+  private leaveDrag(event: DragEvent, panelId: string): void {
+    const related = event.relatedTarget as Node | null;
+    const current = event.currentTarget as Node | null;
+    if (related && current?.contains(related)) {
+      // Moving between child elements, not leaving the tab
+      return;
+    }
+    if (this.ajsData.dropTarget?.panelId === panelId) {
+      this.ajsData.dropTarget = null;
+    }
+  }
+
+  /** @internal Moves the dragged tab to the drop position. */
+  private dropDrag(event: DragEvent, panelId: string): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const sourceId = this.ajsData.dragPanelId;
+    if (sourceId && sourceId !== panelId) {
+      this.movePanel(sourceId, panelId,
+          this.dropPositionAt(event.clientX, event.clientY, panelId));
+    }
+    this.endDrag();
+  }
+
+  /** @internal Clears all drag state. */
+  private endDrag(): void {
+    this.ajsData.dragPanelId = null;
+    this.ajsData.dropTarget = null;
+    this.ajsData.dragOffset = null;
+  }
+
+  /** @internal Starts tracking a touch drag on a tab. */
+  private startTouchDrag(event: TouchEvent, panelId: string): void {
+    const touch = event.touches[0];
+    if (!touch) {
+      return;
+    }
+    this.touchPanelId = panelId;
+    this.touchStartX = touch.clientX;
+    this.touchStartY = touch.clientY;
+    this.touchDragging = false;
+    document.addEventListener('touchmove', this.ajsData.moveTouchDrag,
+        { passive: false });
+    document.addEventListener('touchend', this.ajsData.endTouchDrag);
+    document.addEventListener('touchcancel',
+        this.ajsData.cancelTouchDrag);
+  }
+
+  /** @internal Moves the dragged tab during a touch drag. */
+  private moveTouchDrag(event: TouchEvent): void {
+    const touch = event.touches[0];
+    if (!touch || !this.touchPanelId) {
+      return;
+    }
+    const dx = touch.clientX - this.touchStartX;
+    const dy = touch.clientY - this.touchStartY;
+    if (!this.touchDragging) {
+      // Only start a drag if the movement is clearly along the
+      // tablist axis, so scrolling on the other axis still works.
+      const primary = this.isVertical ? Math.abs(dy) : Math.abs(dx);
+      const secondary = this.isVertical ? Math.abs(dx) : Math.abs(dy);
+      if (primary < TOUCH_DRAG_THRESHOLD || secondary > primary) {
+        return;
+      }
+      this.touchDragging = true;
+      this.ajsData.dragPanelId = this.touchPanelId;
+    }
+    event.preventDefault();
+    this.ajsData.dragOffset = { x: dx, y: dy };
+    const target = this.touchDropTarget(touch.clientX, touch.clientY);
+    if (target) {
+      this.setDropTarget(target.panelId, target.position);
+    }
+  }
+
+  /** @internal Finishes a touch drag and performs the move. */
+  private endTouchDrag(_event: TouchEvent): void {
+    const wasDragging = this.touchDragging;
+    const sourceId = this.touchPanelId;
+    const target = this.ajsData.dropTarget;
+    this.resetTouchDrag();
+    if (wasDragging && sourceId && target
+        && target.panelId !== sourceId) {
+      this.movePanel(sourceId, target.panelId, target.position);
+    }
+  }
+
+  /** @internal Aborts a touch drag. */
+  private cancelTouchDrag(_event: TouchEvent): void {
+    this.resetTouchDrag();
+  }
+
+  /** @internal Removes touch drag listeners and state. */
+  private resetTouchDrag(): void {
+    this.touchPanelId = null;
+    this.touchDragging = false;
+    document.removeEventListener('touchmove', this.ajsData.moveTouchDrag);
+    document.removeEventListener('touchend', this.ajsData.endTouchDrag);
+    document.removeEventListener('touchcancel',
+        this.ajsData.cancelTouchDrag);
+    this.ajsData.dragPanelId = null;
+    this.ajsData.dropTarget = null;
+    this.ajsData.dragOffset = null;
+  }
+
+  /** @internal Style for the tab moved by a touch drag. */
+  private tabDragStyle(panelId: string): string {
+    const offset = this.ajsData.dragOffset;
+    if (this.ajsData.dragPanelId === panelId && offset) {
+      return 'position: relative; z-index: 1; left: ' + offset.x
+        + 'px; top: ' + offset.y + 'px;';
+    }
+    return '';
+  }
+
+  /** @internal Sets the drop target if it changed. */
+  private setDropTarget(panelId: string, position: DropPosition): void {
+    const current = this.ajsData.dropTarget;
+    if (!current || current.panelId !== panelId
+        || current.position !== position) {
+      this.ajsData.dropTarget = { panelId, position };
+    }
+  }
+
+  /** @internal Drop position relative to the tab at the pointer. */
+  private dropPositionAt(x: number, y: number,
+      panelId: string): DropPosition {
+    const tab = document.getElementById(panelId + '-tab');
+    if (!tab) {
+      return 'after';
+    }
+    const rect = tab.getBoundingClientRect();
+    const midpoint = this.isVertical
+      ? rect.top + rect.height / 2 : rect.left + rect.width / 2;
+    return (this.isVertical ? y : x) < midpoint ? 'before' : 'after';
+  }
+
+  /**
+   * @internal Drop target for a touch point: the tab containing the
+   * point (if any), otherwise the tab nearest to it on the primary
+   * axis.
+   */
+  private touchDropTarget(x: number, y: number): DropTarget | null {
+    let nearest: DropTarget | null = null;
+    let nearestDistance = Number.MAX_VALUE;
+    for (const panel of this.ajsData.panels) {
+      if (panel.panelId === this.touchPanelId) {
+        continue;
+      }
+      const tab = document.getElementById(panel.panelId + '-tab');
+      if (!tab) {
+        continue;
+      }
+      const rect = tab.getBoundingClientRect();
+      const vertical = this.isVertical;
+      const contains = vertical
+        ? y >= rect.top && y <= rect.bottom
+        : x >= rect.left && x <= rect.right;
+      const pointer = vertical ? y : x;
+      const mid = vertical
+        ? rect.top + rect.height / 2 : rect.left + rect.width / 2;
+      if (contains) {
+        return { panelId: panel.panelId,
+          position: pointer < mid ? 'before' : 'after' };
+      }
+      const distance = Math.abs(pointer - mid);
+      if (distance < nearestDistance) {
+        nearest = { panelId: panel.panelId,
+          position: pointer < mid ? 'before' : 'after' };
+        nearestDistance = distance;
+      }
+    }
+    return nearest;
+  }
+
+  /**
+   * Moves the panel with the given id before or after the panel with
+   * the target id, and fires the on-reorder callback.
+   */
+  private movePanel(sourceId: string, targetId: string,
+      position: DropPosition): void {
+    let source: HTMLTemplateElement | null = null;
+    let target: HTMLTemplateElement | null = null;
+    for (const template of Array.from(
+        this.querySelectorAll<HTMLTemplateElement>(
+            ':scope > template[provides="tab"]'))) {
+      const panelId = template.getAttribute('panel-id');
+      if (panelId === sourceId) {
+        source = template;
+      } else if (panelId === targetId) {
+        target = template;
+      }
+    }
+    if (!source || !target) {
+      return;
+    }
+    this.insertBefore(source,
+        position === 'before' ? target : target.nextSibling);
+    if (this.onReorderCb) {
+      const order: string[] = [];
+      for (const template of this.querySelectorAll<HTMLTemplateElement>(
+          ':scope > template[provides="tab"]')) {
+        order.push(template.getAttribute('panel-id') ?? '');
+      }
+      this.onReorderCb(order);
+    }
+  }
+
+  /** @internal Position delta of a keyboard-initiated panel move. */
+  private reorderDelta(key: string, isVertical: boolean): number {
+    if (isVertical) {
+      if (key === "ArrowUp") {
+        return -1;
+      }
+      if (key === "ArrowDown") {
+        return 1;
+      }
+    } else {
+      if (key === "ArrowLeft") {
+        return -1;
+      }
+      if (key === "ArrowRight") {
+        return 1;
+      }
+    }
+    return 0;
+  }
+
+  /** @internal Moves the selected panel by the given delta. */
+  private moveSelectedPanel(delta: number): void {
+    const panels = this.ajsData.panels;
+    let panelIndex = -1;
+    for (let i = 0; i < panels.length; i++) {
+      if (panels[i].panelId === this.ajsData.selected) {
+        panelIndex = i;
+        break;
+      }
+    }
+    const targetIndex = panelIndex + delta;
+    if (panelIndex < 0 || targetIndex < 0
+        || targetIndex >= panels.length) {
+      return;
+    }
+    const movedId = panels[panelIndex].panelId;
+    this.movePanel(movedId, panels[targetIndex].panelId,
+        delta < 0 ? "before" : "after");
+    // The DOM rebuild is asynchronous; refocus the moved tab once it
+    // has settled.
+    requestAnimationFrame(() => {
+      const tab = document.querySelector(
+          "[id='" + movedId + "-tab'] > button");
+      (tab as HTMLElement)?.focus();
+    });
+  }
+
+  /**
+   * Callback invoked when the tab order changes (by dragging or by
+   * keyboard). The expression receives the new panel order (an array
+   * of panel ids) as its argument.
+   */
+  @Attribute('on-reorder', expressionConverter)
+  set onReorder(value: ((order: string[]) => void) | null) {
+    this.onReorderCb = value;
+  }
+
   private onKey(event: KeyboardEvent) {
     const isVertical = this.isVertical;
     if (event.type === "keydown") {
@@ -278,6 +711,15 @@ export class AashTablist extends HTMLElement {
     }
     if (panelIndex < 0) {
       return;
+    }
+
+    if (event.altKey && !event.ctrlKey && !event.metaKey) {
+      const delta = this.reorderDelta(event.key, isVertical);
+      if (delta !== 0) {
+        event.preventDefault();
+        this.moveSelectedPanel(delta);
+        return;
+      }
     }
 
     let handled = false;
@@ -313,5 +755,34 @@ export class AashTablist extends HTMLElement {
     }
   }
 }
+
+/**
+ * Injects the global styles for the tablist once.
+ */
+const injectStyles = () => {
+  if (!document.querySelector('style[aash-tablist-styles]')) {
+    const style = document.createElement('style');
+    style.setAttribute('aash-tablist-styles', '');
+    style.textContent = `
+aash2-tablist [role="tab"] {
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+aash2-tablist [role="tablist"][aria-orientation="vertical"]
+    [role="tab"] {
+    touch-action: pan-x;
+}
+
+aash2-tablist [role="tab"][data-dragging] {
+    opacity: 0.5;
+}`;
+    document.head.appendChild(style);
+  }
+};
+
+injectStyles();
 
 customElements.define('aash2-tablist', AashTablist);

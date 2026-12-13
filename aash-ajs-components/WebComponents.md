@@ -265,8 +265,10 @@ and content slots.
 
 ### Rules
 
-1. **Templates stay as direct children** — the component never removes or
-   moves the original `<template>` elements.
+1. **Templates stay as direct children** — the component never removes the
+   original `<template>` elements. If reordering is part of a component's
+   feature set, it may reorder its direct-child templates (see
+   `AashTablist`, which supports drag-and-drop reordering of tabs).
 2. **Teleport targets are unique** — each injection point gets its own
    `aashId()` so teleported content goes to the right place.
 3. **Observer is childList-only** — watching `childList: true` on the host
