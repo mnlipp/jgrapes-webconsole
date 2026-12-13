@@ -94,6 +94,7 @@ import org.jdrupes.builder.core.VersionReporter;
 import org.jdrupes.builder.eclipse.EclipseConfiguration;
 import org.jdrupes.builder.eclipse.EclipseConfigurator;
 import org.jdrupes.builder.ext.bnd.BndAnalyzer;
+import org.jdrupes.builder.ext.bnd.BndBaselineEvaluation;
 import org.jdrupes.builder.ext.bnd.BndBaseliner;
 import static org.jdrupes.builder.ext.git.GitProperties.*;
 import static org.jdrupes.builder.ext.git.GitTypes.*;
@@ -228,6 +229,8 @@ public class Root extends AbstractRootProject implements Unpublishable {
             .resources(of(ExecResultType).withName("GoGo"));
         commandAlias("runOSGiTest")
             .resources(of(ExecResultType).withName("OSGiTest"));
+        commandAlias("baseline")
+            .resources(of(new ResourceType<BndBaselineEvaluation>() {}));
         commandAlias("releaseTag").projects("**")
             .resources(of(GitVersionTagType).using(Supply));
     }
