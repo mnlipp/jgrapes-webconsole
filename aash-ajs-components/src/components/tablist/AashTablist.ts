@@ -36,6 +36,7 @@ interface TablistData {
   selected: string | null;
   isVertical: boolean;
   removeLabel: string;
+  firstDraggable: number;
   dragPanelId: string | null;
   dropTarget: DropTarget | null;
   dragOffset: DragOffset | null;
@@ -78,6 +79,14 @@ const TOUCH_DRAG_THRESHOLD = 6;
  * by one position. After a successful reorder, an optional
  * `on-reorder` attribute is evaluated as an Alpine expression with the
  * new panel order (an array of panel ids) as its argument.
+ *
+ * The leading tabs can be protected from reordering: the
+ * `first-draggable` attribute (or the `firstDraggable` property)
+ * gives the index of the first tab that may be reordered. Tabs before
+ * that index cannot be dragged, and no tab can be dropped before or
+ * after them. The default is 0, which protects no tab. Protected tabs
+ * carry `draggable="false"`, so they can be styled with a rule such
+ * as `[role="tab"][draggable="false"]`.
  *
  * Note: the pointer cursor during a native HTML5 drag is controlled
  * by the browser, so setting `cursor` on the tab elements has no
@@ -165,6 +174,7 @@ export class AashTablist extends HTMLElement {
       panels: [],
       selected: null as string | null,
       removeLabel: "<span>X</span>",
+      firstDraggable: 0,
       dragPanelId: null as string | null,
       dropTarget: null as DropTarget | null,
       dragOffset: null as DragOffset | null,
@@ -249,9 +259,9 @@ export class AashTablist extends HTMLElement {
       `<div class="aash-tablist" role="tablist"
           :aria-orientation="isVertical ? 'vertical' : 'horizontal'"
           @keydown="onKey" @keyup="onKey" x-cloak>
-        <template x-for="panel of panels" :key="panel.panelId">
+        <template x-for="(panel, index) of panels" :key="panel.panelId">
           <span :id="panel.panelId + '-tab'" role="tab"
-            draggable="true"
+            :draggable="index >= firstDraggable ? 'true' : 'false'"
             :aria-selected="selected == panel.panelId ? 'true' : 'false'"
             :aria-controls="panel.panelId"
             :data-dragging="dragPanelId == panel.panelId ? '' : null"
@@ -403,6 +413,9 @@ export class AashTablist extends HTMLElement {
 
   /** @internal Starts a mouse drag on a tab. */
   private startDrag(event: DragEvent, panelId: string): void {
+    if (!this.canReorder(panelId)) {
+      return;
+    }
     this.ajsData.dragPanelId = panelId;
     if (event.dataTransfer) {
       event.dataTransfer.setData('text/plain', panelId);
@@ -412,7 +425,8 @@ export class AashTablist extends HTMLElement {
 
   /** @internal Updates the drop indicator during a mouse drag. */
   private overDrag(event: DragEvent, panelId: string): void {
-    if (!this.ajsData.dragPanelId || panelId === this.ajsData.dragPanelId) {
+    if (!this.ajsData.dragPanelId || panelId === this.ajsData.dragPanelId
+        || !this.canReorder(panelId)) {
       return;
     }
     event.preventDefault();
@@ -441,7 +455,7 @@ export class AashTablist extends HTMLElement {
     event.preventDefault();
     event.stopPropagation();
     const sourceId = this.ajsData.dragPanelId;
-    if (sourceId && sourceId !== panelId) {
+    if (sourceId && sourceId !== panelId && this.canReorder(panelId)) {
       this.movePanel(sourceId, panelId,
           this.dropPositionAt(event.clientX, event.clientY, panelId));
     }
@@ -457,6 +471,9 @@ export class AashTablist extends HTMLElement {
 
   /** @internal Starts tracking a touch drag on a tab. */
   private startTouchDrag(event: TouchEvent, panelId: string): void {
+    if (!this.canReorder(panelId)) {
+      return;
+    }
     const touch = event.touches[0];
     if (!touch) {
       return;
@@ -570,7 +587,8 @@ export class AashTablist extends HTMLElement {
     let nearest: DropTarget | null = null;
     let nearestDistance = Number.MAX_VALUE;
     for (const panel of this.ajsData.panels) {
-      if (panel.panelId === this.touchPanelId) {
+      if (panel.panelId === this.touchPanelId
+          || !this.canReorder(panel.panelId)) {
         continue;
       }
       const tab = document.getElementById(panel.panelId + '-tab');
@@ -600,6 +618,35 @@ export class AashTablist extends HTMLElement {
   }
 
   /**
+   * @internal Index of the panel with the given id in the panel
+   * list, or -1 if the panel does not exist.
+   */
+  private panelIndex(panelId: string): number {
+    const panels = this.ajsData.panels;
+    for (let i = 0; i < panels.length; i++) {
+      if (panels[i].panelId === panelId) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * @internal Whether the panel at the given index may be reordered.
+   * Panels before the first draggable index are protected.
+   */
+  private canReorderIndex(index: number): boolean {
+    return index >= this.ajsData.firstDraggable;
+  }
+
+  /**
+   * @internal Whether the panel with the given id may be reordered.
+   */
+  private canReorder(panelId: string): boolean {
+    return this.canReorderIndex(this.panelIndex(panelId));
+  }
+
+  /**
    * Moves the panel with the given id before or after the panel with
    * the target id, and fires the on-reorder callback.
    */
@@ -617,7 +664,8 @@ export class AashTablist extends HTMLElement {
         target = template;
       }
     }
-    if (!source || !target) {
+    if (!source || !target || !this.canReorder(sourceId)
+        || !this.canReorder(targetId)) {
       return;
     }
     this.insertBefore(source,
@@ -664,7 +712,9 @@ export class AashTablist extends HTMLElement {
     }
     const targetIndex = panelIndex + delta;
     if (panelIndex < 0 || targetIndex < 0
-        || targetIndex >= panels.length) {
+        || targetIndex >= panels.length
+        || !this.canReorderIndex(panelIndex)
+        || !this.canReorderIndex(targetIndex)) {
       return;
     }
     const movedId = panels[panelIndex].panelId;
@@ -687,6 +737,24 @@ export class AashTablist extends HTMLElement {
   @Attribute('on-reorder', expressionConverter)
   set onReorder(value: ((order: string[]) => void) | null) {
     this.onReorderCb = value;
+  }
+
+  /**
+   * The index of the first tab that may be reordered by dragging or
+   * with the keyboard. Tabs before that index are protected: they
+   * cannot be dragged, and no tab can be dropped before or after
+   * them. The default is 0, which protects no tab. Can be set as an
+   * attribute (`first-draggable`) or via the property.
+   */
+  @Attribute('first-draggable')
+  set firstDraggable(value: number | null) {
+    const index = Number(value);
+    this.ajsData.firstDraggable = isFinite(index) && index > 0
+        ? Math.floor(index) : 0;
+  }
+
+  get firstDraggable(): number {
+    return this.ajsData.firstDraggable;
   }
 
   private onKey(event: KeyboardEvent) {
