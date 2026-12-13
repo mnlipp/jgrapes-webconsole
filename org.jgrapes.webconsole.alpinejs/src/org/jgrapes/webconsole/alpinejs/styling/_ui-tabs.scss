@@ -44,6 +44,17 @@
         border-bottom: var(--shadow-width) solid transparent;
     }
 
+    /* Make the tab a flex container for horizontal tablists, so the
+     * drop indicator pseudo-element (a flex item with a definite width
+     * but no height) stretches to the full height of the tab. A
+     * vertical tablist keeps the inline-block layout, where the
+     * block-level indicator already has a definite height.
+     */
+    &:not([aria-orientation="vertical"]) [role=tab] {
+        display: inline-flex;
+        align-items: stretch;
+    }
+
     button {
         display: inline-block;
         -webkit-appearance: none;
@@ -75,6 +86,31 @@
         }
         
         @include globals.button-shape-hover;
+    }
+
+    [role=tab][data-drop-target="before"]::before,
+    [role=tab][data-drop-target="after"]::after {
+        /* During a drag, open a slot on the targeted side of the
+         * target tab to show where the tab will be dropped. The slot
+         * is a pseudo-element, so it is part of the tab's box and a
+         * valid drop target (a margin would sit outside the box and
+         * fail the drop).
+         */
+        content: "";
+        display: inline-block;
+        width: 5px;
+        background-color: var(--panel-border);
+    }
+
+    &[aria-orientation="vertical"] {
+        [role=tab][data-drop-target="before"]::before,
+        [role=tab][data-drop-target="after"]::after {
+            content: "";
+            display: block;
+            width: auto;
+            height: 5px;
+            background-color: var(--panel-border);
+        }
     }
 }
 
