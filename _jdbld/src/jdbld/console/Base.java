@@ -39,7 +39,7 @@ public class Base extends AbstractProject
         super(name("org.jgrapes.webconsole.base"));
         dependency(Expose, new MvnRepoLookup()
             .addRepositories(get(LookupRepositories))
-            .resolve("org.jgrapes:org.jgrapes.core:[1.22.1,2)",
+            .resolve("org.jgrapes:org.jgrapes.core:[1.22.4,2)",
                 "org.jgrapes:org.jgrapes.util:[1.38.0,2)",
                 "org.jgrapes:org.jgrapes.io:[2.13.1,3)",
                 "org.jgrapes:org.jgrapes.http:[3.6.0,4)",
