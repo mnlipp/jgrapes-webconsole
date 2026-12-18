@@ -91,6 +91,7 @@ import org.jdrupes.builder.core.AbstractRootProject;
 import org.jdrupes.builder.core.FileTreeBuilder;
 import org.jdrupes.builder.core.FileTreeBuilder.Source;
 import org.jdrupes.builder.core.VersionReporter;
+import org.jdrupes.builder.eclipse.DefaultEclipseLauncherRequest;
 import org.jdrupes.builder.eclipse.EclipseConfiguration;
 import org.jdrupes.builder.eclipse.EclipseConfigurator;
 import org.jdrupes.builder.ext.bnd.BndAnalyzer;
@@ -221,6 +222,11 @@ public class Root extends AbstractRootProject implements Unpublishable {
         commandAlias("eclipse").projects("**")
             .resources(of(new ResourceType<EclipseConfiguration>() {}));
 //        commandAlias("baseline").resources(of(BndBaselineEvaluation.class));
+        commandAlias("eclipseLauncher").projects("WebConsoleTest")
+            .resources(DefaultEclipseLauncherRequest.create("WebConsoleTest")
+                .withMainClass("org.jgrapes.ap.consoleapp.ConsoleApp")
+                .withVmArguments("-Djava.util.logging.config.file"
+                    + "=jul-debug.properties -Xmx512m"));
         commandAlias("ghPagesPublication")
             .resources(of(new ResourceType<GhPagesPublication>() {}));
         commandAlias("prepareRunRepo").projects("**")
