@@ -443,6 +443,13 @@ export class Controller {
    * @param roots the new root nodes
    */
   public replaceRoots(roots: TreeNode[]) {
+    // ajsData is reactive, and ajsData.ctrl hands out the Controller through
+    // a reactive proxy whose get trap returns a reactive view of any
+    // object-valued property. Reads of ctrl.roots, and of any node's children
+    // reached through it, are therefore reactive even when the field itself
+    // is plain. Wrapping here makes the stored field a reactive proxy at
+    // rest, so the data stays reactive however it is reached; a raw field or
+    // node touched directly would not be tracked.
     this._roots = Alpine.reactive(roots);
   }
   

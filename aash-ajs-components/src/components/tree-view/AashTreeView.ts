@@ -300,6 +300,15 @@ export class AashTreeView extends HTMLElement {
    * Replaces the root tree nodes. Any selections in the previous tree
    * that have a path which is still valid in the new tree are left
    * intact.
+   *
+   * Usage: prefer a reactive binding over assigning roots imperatively
+   * once data becomes available. For example, use
+   * <aash2-tree-view x-effect="$el.roots = myData"> rather than
+   * locating the element and setting its roots at that point. The effect
+   * re-runs whenever the bound data changes and applies the data as soon
+   * as the element is in the DOM, so the tree is correct no matter
+   * whether the data arrives before or after the element is initialised.
+   *
    * @param roots the new root nodes
    */
   @Attribute('roots')
