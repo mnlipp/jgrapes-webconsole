@@ -97,10 +97,14 @@ import org.jdrupes.builder.eclipse.EclipseConfigurator;
 import org.jdrupes.builder.ext.bnd.BndAnalyzer;
 import org.jdrupes.builder.ext.bnd.BndBaselineEvaluation;
 import org.jdrupes.builder.ext.bnd.BndBaseliner;
+import org.jdrupes.builder.ext.checkstyle.CheckstyleChecker;
+import static org.jdrupes.builder.ext.checkstyle.CheckstyleTypes.*;
 import static org.jdrupes.builder.ext.git.GitProperties.*;
 import static org.jdrupes.builder.ext.git.GitTypes.*;
 import org.jdrupes.builder.ext.git.VersionTagger;
 import org.jdrupes.builder.ext.nodejs.NpmExecutor;
+import org.jdrupes.builder.ext.pmd.PmdChecker;
+import static org.jdrupes.builder.ext.pmd.PmdTypes.*;
 import org.jdrupes.builder.java.JavaCompiler;
 import org.jdrupes.builder.java.JavaLibraryProject;
 import org.jdrupes.builder.java.JavaProject;
@@ -219,6 +223,9 @@ public class Root extends AbstractRootProject implements Unpublishable {
                 of(MvnInstallationType).using(Supply));
         commandAlias("mavenPublication").resources(of(MvnPublicationType));
         commandAlias("test").resources(of(TestResultType));
+        commandAlias("checkstyle").projects("**")
+            .resources(of(CheckstyleResultType));
+        commandAlias("pmd").projects("**").resources(of(PmdResultType));
         commandAlias("eclipse").projects("**")
             .resources(of(new ResourceType<EclipseConfiguration>() {}));
 //        commandAlias("baseline").resources(of(BndBaselineEvaluation.class));
@@ -303,6 +310,11 @@ public class Root extends AbstractRootProject implements Unpublishable {
             .options("--release", "21");
         project.generator(JavaResourceCollector::new)
             .add(Path.of("resources"), "**/*");
+        project.dependency(Consume, new CheckstyleChecker(project)
+            .addSources(Path.of("src"), "**/*.java"));
+        project.dependency(Consume, new PmdChecker(project).config(
+            project.rootProject().directory().resolve("ruleset.xml"))
+            .addSources(Path.of("src"), "**/*.java"));
     }
 
     private static void setupJavaTest(Project project) {
@@ -310,6 +322,11 @@ public class Root extends AbstractRootProject implements Unpublishable {
             "**/*.java").options("--release", "21");
         project.generator(JavaResourceCollector::new).add(Path.of(
             "test-resources"), "**/*");
+        project.dependency(Consume, new CheckstyleChecker(project)
+            .addSources(Path.of("test"), "**/*.java"));
+        project.dependency(Consume, new PmdChecker(project).config(
+            project.rootProject().directory().resolve("ruleset.xml"))
+            .addSources(Path.of("test"), "**/*.java"));
         project.dependency(Consume, new MvnRepoLookup()
             .resolve("junit:junit:4.13.2")
             .bom("org.junit:junit-bom:5.14.2")
