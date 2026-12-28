@@ -80,6 +80,11 @@ const TOUCH_DRAG_THRESHOLD = 6;
  * `on-reorder` attribute is evaluated as an Alpine expression with the
  * new panel order (an array of panel ids) as its argument.
  *
+ * Whenever the selection changes (by clicking a tab, or by navigating
+ * with the keyboard), an optional `on-select` attribute is evaluated
+ * as an Alpine expression with the id of the newly selected panel as
+ * its argument.
+ *
  * The leading tabs can be protected from reordering: the
  * `first-draggable` attribute (or the `firstDraggable` property)
  * gives the index of the first tab that may be reordered. Tabs before
@@ -166,6 +171,8 @@ export class AashTablist extends HTMLElement {
   private touchDragging = false;
   /** @internal Callback invoked after a successful reorder */
   private onReorderCb: ((order: string[]) => void) | null = null;
+  /** @internal Callback invoked when the selection changes */
+  private onSelectCb: ((panelId: string) => void) | null = null;
 
   constructor() {
     super();
@@ -316,13 +323,15 @@ export class AashTablist extends HTMLElement {
       this.ajsData.panels.push({ panelId, removeCallback,
         labelTarget });
 
+      // Maybe select first panel. This must not invoke the
+      // on-select callback: the expression converter may not be
+      // ready yet, and the initial selection is not a user choice.
+      if (index === 0 && this.ajsData.selected === null) {
+        this.ajsData.selected = panelId;
+      }
+
       // Setup tabpanel
       this.setupTabpanel(panelId);
-
-      // Maybe select first panel
-      if (index === 0 && this.ajsData.selected === null) {
-        this.selectPanel(panelId);
-      }
     });
 
     this.contentObserver.observe(this, {
@@ -361,10 +370,15 @@ export class AashTablist extends HTMLElement {
   }
   
   /**
-   * Selects (activates) the panel with the given id.
+   * Selects (activates) the panel with the given id. If the
+   * selection changes, the `on-select` callback is invoked with
+   * the new panel id.
    * @param panelId the id of the panel to select
    */
   selectPanel(panelId: string): void {
+    if (this.ajsData.selected === panelId) {
+      return;
+    }
     if (this.ajsData.selected) {
       const tabpanel 
         = document.querySelector("[id='" + this.ajsData.selected + "']");
@@ -377,6 +391,9 @@ export class AashTablist extends HTMLElement {
       = document.querySelector("[id='" + this.ajsData.selected + "']");
     if (tabpanel) {
       tabpanel.removeAttribute("hidden");
+    }
+    if (this.onSelectCb) {
+      this.onSelectCb(panelId);
     }
   }
 
@@ -737,6 +754,16 @@ export class AashTablist extends HTMLElement {
   @Attribute('on-reorder', expressionConverter)
   set onReorder(value: ((order: string[]) => void) | null) {
     this.onReorderCb = value;
+  }
+
+  /**
+   * Callback invoked when the selected panel changes (by clicking a
+   * tab or by keyboard navigation). The expression receives the id
+   * of the newly selected panel as its argument.
+   */
+  @Attribute('on-select', expressionConverter)
+  set onSelect(value: ((panelId: string) => void) | null) {
+    this.onSelectCb = value;
   }
 
   /**
