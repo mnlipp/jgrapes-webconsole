@@ -38,7 +38,8 @@
 
   <div class="consoleAlpineJs">
     <aash2-tablist id="consoleTabs" first-draggable="1"
-        on-reorder="order => $consoleRenderer.conletMgr.reorderViews(order)">
+        on-reorder="order => $consoleRenderer.conletMgr.reorderViews(order)"
+        on-select="panelId => $consoleRenderer.conletMgr.tabSelected(panelId)">
       <template provides="remove-label">
         <span class="as-icon" data-purpose="remove-item"
           :aria-label="$consoleRenderer.localize('Remove')">

@@ -25,6 +25,12 @@ import Alpine from "alpinejs";
 
 var log = JGConsole.Log;
 
+/** The id of the panel showing the conlet previews. */
+const OVERVIEW_PANEL_ID = "consoleOverviewPanel";
+
+/** The key under which the selected panel is stored in xtraInfo. */
+const SELECTED_TAB_KEY = "selectedTab";
+
 class ConletView {
     id: string;
     title: string | (() => string) = '';
@@ -105,6 +111,8 @@ export class ConletManager {
     private renderer: AlpineJsRenderer;
     private console: Console;
     private lastXtraInfo: any = {};
+    private isConfigured: boolean = false;
+    private selectedPanel = OVERVIEW_PANEL_ID;
     private previewGrid: GridStack | null = null;
     private conletViews: ConletView[] = Alpine.reactive([]);
 
@@ -136,9 +144,29 @@ export class ConletManager {
         return (<AashTablist>document.querySelector("#consoleTabs"))!;
     }
     
+    consoleConfigured() {
+        this.isConfigured = true;
+    }
+
     lastConsoleLayout(previewLayout: string[], tabsLayout: string[],
             xtraInfo: Object) {
         this.lastXtraInfo = xtraInfo;
+        // Normalize last selection
+        let savedSelection = (xtraInfo as any)[SELECTED_TAB_KEY];
+        this.lastXtraInfo[SELECTED_TAB_KEY] = typeof savedSelection === "string"
+            && savedSelection !== OVERVIEW_PANEL_ID ? savedSelection : null;
+    }
+
+    /**
+     * Records the currently selected panel and sends the new layout
+     * (including the selection) to the server. Invoked from the
+     * console tablist's on-select callback.
+     *
+     * @param panelId the id of the selected panel
+     */
+    tabSelected(panelId: string) {
+        this.selectedPanel = panelId;
+        this.layoutChanged();
     }
 
     /**
@@ -176,6 +204,10 @@ export class ConletManager {
     }
     
     layoutChanged() {
+        if (!this.isConfigured) {
+            // Still restoring, layout is not stable.
+            return;
+        }
         let gridItems: HTMLElement[] = [];
         document.querySelectorAll("#consolePreviews .grid-stack-item")
             .forEach((element) => {
@@ -189,7 +221,7 @@ export class ConletManager {
         });
 
         let previewLayout:string[] = [];
-        let xtraInfo: any = {};
+        let xtraInfo: any = { [SELECTED_TAB_KEY]: this.selectedPanel };
         gridItems.forEach(function(item) {
             let conletId = (<HTMLElement>item.querySelector
                 (".conlet-preview[data-conlet-id]")!).dataset["conletId"]!;
@@ -282,8 +314,8 @@ export class ConletManager {
             previewContent.removeChild(previewContent.lastChild!);
         }
         previewContent.append(...content);
-        if (foreground) {
-            this.consoleTabs().selectPanel("consoleOverviewPanel");
+        if (foreground && this.isConfigured) {
+            this.consoleTabs().selectPanel(OVERVIEW_PANEL_ID);
         }
     }
     
@@ -309,6 +341,11 @@ export class ConletManager {
             // Add to tab list
             this.views.push(new ConletView(conletId,
                 _this._evaluateTitle(container, content[0])));
+            let toRestore = this.lastXtraInfo[SELECTED_TAB_KEY]
+            if (toRestore && toRestore === panelId) {
+                this.consoleTabs().selectPanel(panelId);
+                this.lastXtraInfo[SELECTED_TAB_KEY] = null;
+            }
             this.layoutChanged();
         } else {
             while (container.firstChild) {
@@ -366,7 +403,7 @@ export class ConletManager {
                 conlet.element().remove();
             }
         });
-        this.consoleTabs().selectPanel("consoleOverviewPanel");
+        this.consoleTabs().selectPanel(OVERVIEW_PANEL_ID);
         this.layoutChanged();
     }
     

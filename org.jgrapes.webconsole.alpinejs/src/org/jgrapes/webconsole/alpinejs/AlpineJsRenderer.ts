@@ -80,6 +80,7 @@ export default class AlpineJsRenderer extends JGConsole.Renderer {
     }
 
     consoleConfigured() {
+        this.conletMgr.consoleConfigured();
         this.conletMgr.layoutChanged();
         log.debug("Unlocking screen");
         let loaderOverlay = <HTMLElement>document.querySelector("#loader-overlay");
