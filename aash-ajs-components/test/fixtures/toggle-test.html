@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>AashToggleSwitch Test</title>
+<script type="importmap">
+{
+  "imports": {
+    "alpinejs": "/node_modules/alpinejs/dist/module.esm.js"
+  }
+}
+</script>
+<script type="module">
+import Alpine from 'alpinejs';
+import '/lib/aash-alpinejs-components.js';
+window.Alpine = Alpine;
+window.changeLog = [];
+window.record = (name) => (value) => window.changeLog.push(name + ':' + value);
+queueMicrotask(() => {
+  Alpine.start();
+  window.alpineStarted = true;
+});
+</script>
+</head>
+<body>
+  <aash2-toggle-switch id="sw1"
+      on-change="record('sw1')">
+    Switch one
+  </aash2-toggle-switch>
+
+  <aash2-toggle-switch id="sw2" checked>
+    Switch two
+  </aash2-toggle-switch>
+
+  <aash2-toggle-switch id="sw3" disabled>
+    Switch three
+  </aash2-toggle-switch>
+
+  <aash2-toggle-switch id="sw4">
+    <span>Custom label</span>
+    <input id="sw4-input">
+  </aash2-toggle-switch>
+</body>
+</html>

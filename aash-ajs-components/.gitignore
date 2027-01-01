@@ -3,3 +3,5 @@
 /lib/
 /website/
 /docs/
+/test-results/
+/playwright-report/

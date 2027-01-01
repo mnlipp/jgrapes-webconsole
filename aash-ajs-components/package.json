@@ -15,7 +15,10 @@
   "scripts": {
     "build": "rollup -c",
     "build:doc": "typedoc",
-    "demo": "browser-sync start --config bs-config.cjs"
+    "demo": "browser-sync start --config bs-config.cjs",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui"
   },
   "files": [
     "/src",
@@ -26,9 +29,10 @@
     "url": "https://github.com/mnlipp/jgrapes-webconsole"
   },
   "dependencies": {
-    "alpinejs":"^3.17.4"
+    "alpinejs": "^3.17.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@rollup/plugin-node-resolve": "^16.0.0",
     "@rollup/plugin-replace": "^6.0.2",
     "@rollup/plugin-terser": "^1.0.0",

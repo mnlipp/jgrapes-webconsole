@@ -497,6 +497,71 @@
         </script>
 
       </details>
+
+      <details>
+        <summary><h2>AashToggleSwitch Demo</h2></summary>
+
+        <div class="paragraph" x-data="{ lastChange: '' }">
+          <p>
+            Last change: <strong x-text="lastChange"></strong>
+          </p>
+
+          <p>
+            <aash2-toggle-switch
+                on-change="value => lastChange = 'notifications: ' + value">
+              Enable notifications
+            </aash2-toggle-switch>
+          </p>
+
+          <p>
+            <aash2-toggle-switch checked
+                on-change="value => lastChange = 'archived: ' + value">
+              Show archived
+            </aash2-toggle-switch>
+          </p>
+
+          <p>
+            <aash2-toggle-switch disabled>
+              Disabled switch
+            </aash2-toggle-switch>
+          </p>
+
+          <p>
+            <aash2-toggle-switch id="programmaticSwitch">
+              Programmatic switch
+            </aash2-toggle-switch>
+            <button type="button" id="toggleSwitchBtn">Toggle</button>
+            <button type="button" id="setCheckedBtn">Set checked</button>
+            <span>state:
+              <strong id="programmaticState">false</strong>
+            </span>
+          </p>
+
+          <script type="module">
+            import '../lib/aash-alpinejs-components.js';
+
+            const programmaticSwitch =
+              document.getElementById('programmaticSwitch');
+            const programmaticState =
+              document.getElementById('programmaticState');
+
+            programmaticSwitch.onChange = (value) => {
+              programmaticState.textContent = String(value);
+            };
+
+            document.getElementById('toggleSwitchBtn')
+              .addEventListener('click', () => {
+                programmaticSwitch.toggle();
+              });
+
+            document.getElementById('setCheckedBtn')
+              .addEventListener('click', () => {
+                programmaticSwitch.checked = true;
+              });
+          </script>
+        </div>
+
+      </details>
     </aash2-accordion>
     
   </main>

@@ -12,6 +12,7 @@ import './components/disclosure/AashDisclosureButton';
 import './components/tree-view/AashTreeView';
 import './components/accordion/AashAccordion';
 import './components/vertical-splitter/AashVerticalSplitter';
+import './components/toggle-switch/AashToggleSwitch';
 
 export * from './AashUtil';
 export { AashComponent, createFragment } from './AashUtil';
@@ -23,3 +24,5 @@ export { AashTreeView } from './components/tree-view/AashTreeView';
 export { AashAccordion } from './components/accordion/AashAccordion';
 export { AashVerticalSplitter }
   from './components/vertical-splitter/AashVerticalSplitter';
+export { AashToggleSwitch }
+  from './components/toggle-switch/AashToggleSwitch';
