@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>AashSlider Test</title>
+<script type="importmap">
+{
+  "imports": {
+    "alpinejs": "/node_modules/alpinejs/dist/module.esm.js"
+  }
+}
+</script>
+<script type="module">
+import Alpine from 'alpinejs';
+import '/lib/aash-alpinejs-components.js';
+window.Alpine = Alpine;
+window.changeLog = [];
+window.record = (name) => (value) => window.changeLog.push(name + ':' + value);
+window.qualityLabels = ['Poor', 'Fair', 'Good', 'Excellent'];
+queueMicrotask(() => {
+  Alpine.start();
+  window.alpineStarted = true;
+});
+</script>
+</head>
+<body>
+  <aash2-slider id="sl1"
+      on-change="record('sl1')">
+    Slider one
+  </aash2-slider>
+
+  <aash2-slider id="sl2" min="10" max="20" step="5" value="15"
+      on-change="record('sl2')" on-changed="record('sl2-changed')">
+    Slider two
+  </aash2-slider>
+
+  <aash2-slider id="sl3" disabled>
+    Slider three
+  </aash2-slider>
+
+  <aash2-slider id="sl4">
+    <span>Custom label</span>
+    <input id="sl4-input" min="2" max="8" value="4">
+  </aash2-slider>
+
+  <aash2-slider id="sl5" min="1" max="4" value="3"
+      value-text="value => qualityLabels[value - 1]">
+    Slider five
+  </aash2-slider>
+
+  <label for="sl-ext">External label</label>
+  <aash2-slider id="slExt" input-id="sl-ext" min="0" max="10" step="1"
+      on-change="record('slExt')">
+  </aash2-slider>
+
+  <datalist id="sl-ticks">
+    <option value="0"></option>
+    <option value="50"></option>
+    <option value="100"></option>
+  </datalist>
+
+  <aash2-slider id="sl6" min="0" max="100" step="10" list="sl-ticks"
+      on-change="record('sl6')">
+    Slider six
+  </aash2-slider>
+
+  <datalist id="sl-ticks-labeled">
+    <option value="0" label="zero"></option>
+    <option value="25" label="quarter"></option>
+    <option value="75" label="three-quarter"></option>
+  </datalist>
+
+  <aash2-slider id="sl7" min="0" max="100" step="10"
+      list="sl-ticks-labeled" on-change="record('sl7')">
+    Slider seven
+  </aash2-slider>
+
+  <aash2-slider id="sl8" min="0" max="100" step="10"
+      on-change="record('sl8')">
+    <datalist>
+      <option value="0"></option>
+      <option value="50"></option>
+    </datalist>
+    Slider eight
+  </aash2-slider>
+</body>
+</html>

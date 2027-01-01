@@ -562,6 +562,67 @@
         </div>
 
       </details>
+
+      <details>
+        <summary><h2>AashSlider Demo</h2></summary>
+
+        <div class="paragraph"
+            x-data="{ lastValue: '', lastSelection: '' }">
+          <p>
+            Last change: <strong id="lastChangeDisplay"
+                x-text="lastValue"></strong>
+          </p>
+
+          <p>
+            Last selection: <strong id="lastSelectionDisplay"
+                x-text="lastSelection"></strong>
+          </p>
+
+          <p>
+            <aash2-slider min="0" max="100" step="5"
+                on-change="value => lastValue = 'volume: ' + value"
+                on-changed="value => lastSelection = 'volume: ' + value">
+              Volume
+            </aash2-slider>
+          </p>
+
+          <p>
+            <aash2-slider id="programmaticSlider" min="1" max="4" value="2"
+                on-changed="value => lastSelection = 'quality: ' + value">
+              Quality
+            </aash2-slider>
+            <button type="button" id="sliderMinusBtn">-</button>
+            <button type="button" id="sliderPlusBtn">+</button>
+            <span>value:
+              <strong id="programmaticValue">2</strong>
+            </span>
+          </p>
+
+          <script type="module">
+            import '../lib/aash-alpinejs-components.js';
+
+            const programmaticSlider =
+              document.getElementById('programmaticSlider');
+            const programmaticValue =
+              document.getElementById('programmaticValue');
+
+            programmaticSlider.onChange = (value) => {
+              programmaticValue.textContent = String(value);
+            };
+
+            document.getElementById('sliderPlusBtn')
+              .addEventListener('click', () => {
+                programmaticSlider.value = programmaticSlider.value + 1;
+              });
+
+            document.getElementById('sliderMinusBtn')
+              .addEventListener('click', () => {
+                programmaticSlider.value = programmaticSlider.value - 1;
+              });
+          </script>
+        </div>
+
+      </details>
     </aash2-accordion>
     
   </main>

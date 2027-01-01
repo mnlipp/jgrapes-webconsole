@@ -13,6 +13,7 @@ import './components/tree-view/AashTreeView';
 import './components/accordion/AashAccordion';
 import './components/vertical-splitter/AashVerticalSplitter';
 import './components/toggle-switch/AashToggleSwitch';
+import './components/slider/AashSlider';
 
 export * from './AashUtil';
 export { AashComponent, createFragment } from './AashUtil';
@@ -26,3 +27,5 @@ export { AashVerticalSplitter }
   from './components/vertical-splitter/AashVerticalSplitter';
 export { AashToggleSwitch }
   from './components/toggle-switch/AashToggleSwitch';
+export { AashSlider }
+  from './components/slider/AashSlider';
