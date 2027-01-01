@@ -52,6 +52,16 @@ Alpine.data("orgJGrapesConletStyleTest2", () => ({
     
     switchState: 'off',
     
+    sliderValue: 5,
+    
+    volumeValue: 5,
+    
+    tickValue: 50,
+    
+    qualityNames: ['Poor', 'Fair', 'Good', 'Excellent'],
+    
+    qualityName: 'Good',
+    
     logToggleMessage(msg) {
         if (this.toggleMessages.length >= 10) {
             this.toggleMessages.shift();

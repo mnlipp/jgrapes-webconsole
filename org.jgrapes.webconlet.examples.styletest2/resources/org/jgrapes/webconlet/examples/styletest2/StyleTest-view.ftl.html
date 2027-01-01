@@ -192,6 +192,65 @@
           </aash2-toggle-switch>
           <span>Currently: <strong x-text="switchState"></strong></span>
         </dd>
+
+        <dt>Slider:</dt>
+        <dd>
+          <aash2-slider min="0" max="10" step="1"
+              on-change="value => sliderValue = value">
+            Volume
+          </aash2-slider>
+          <span>Currently: <strong x-text="sliderValue"></strong></span>
+        </dd>
+
+        <dt>Slider (external label):</dt>
+        <dd>
+          <div style="display: inline-flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between;
+                        gap: 1em;">
+              <label for="style-test-volume">Volume</label>
+              <span>Currently: <strong x-text="volumeValue"></strong></span>
+            </div>
+            <aash2-slider input-id="style-test-volume" min="0" max="10"
+                step="1"
+                on-change="value => volumeValue = value">
+            </aash2-slider>
+          </div>
+        </dd>
+
+        <dt>Slider (datalist):</dt>
+        <dd>
+          <datalist id="volume-ticks">
+            <option value="0"></option>
+            <option value="25"></option>
+            <option value="50"></option>
+            <option value="75"></option>
+            <option value="100"></option>
+          </datalist>
+          <aash2-slider min="0" max="100" step="5" list="volume-ticks"
+              on-change="value => tickValue = value">
+            Volume
+          </aash2-slider>
+          <span>Currently: <strong x-text="tickValue"></strong></span>
+        </dd>
+
+        <dt>Slider (datalist labels):</dt>
+        <dd>
+          <div style="padding-bottom: 1.5em;">
+            <datalist id="quality-ticks">
+              <option value="0" label="Poor"></option>
+              <option value="1" label="Fair"></option>
+              <option value="2" label="Good"></option>
+              <option value="3" label="Excellent"></option>
+            </datalist>
+            <aash2-slider min="0" max="3" step="1" value="2"
+                list="quality-ticks"
+                value-text="value => qualityNames[value]"
+                on-change="value => qualityName = qualityNames[value]">
+              Quality
+            </aash2-slider>
+            <span>Currently: <strong x-text="qualityName"></strong></span>
+          </div>
+        </dd>
       </dl>
     </details>
   </aash2-accordion>

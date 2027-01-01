@@ -1,0 +1,155 @@
+/*
+ * JGrapes Event Driven Framework
+ * Copyright (C) 2026 Michael N. Lipp
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License
+ * for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License along
+ * with this program; if not, see <http://www.gnu.org/licenses/>.
+ */
+
+/* ## Slider */
+
+/* The label, the span, and the input are unique within the component, so
+ * they can be selected without classes or data-aash-role attributes.
+ * Without internal label text the input is wrapped in a single span
+ * (the label is provided outside with `<label for="...">`).
+ */
+aash2-slider label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    cursor: pointer;
+
+    &:has(input:disabled) {
+        cursor: not-allowed;
+    }
+}
+
+/* The wrapper around the input (and the tick marks) -- the input is a
+ * direct child only in the external-label mode. The wrapper is a flex
+ * container so its box equals the input's box (an inline-level input
+ * would add descent space to a line box). */
+aash2-slider label > span + span,
+aash2-slider > span {
+    position: relative;
+    display: flex;
+}
+
+aash2-slider label input[type="range"],
+aash2-slider > span > input[type="range"] {
+    appearance: none;
+    -webkit-appearance: none;
+    /* Size relative to the surrounding text, not the UA control font. */
+    font-size: inherit;
+    flex: none;
+    /* Keep the control at least 24px tall (WCAG 2.5.8). */
+    width: 10em;
+    height: 1.5em;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+
+    /* WebKit/Blink: the track and the thumb. */
+    &::-webkit-slider-runnable-track {
+        height: 0.4em;
+        border-radius: 0.2em;
+        /* The filled part left of the thumb in the primary color, the
+           rest in the disabled color. */
+        background: linear-gradient(to right,
+            var(--primary) 0 var(--aash-slider-progress, 0%),
+            var(--disabled) var(--aash-slider-progress, 0%) 100%);
+    }
+
+    &::-webkit-slider-thumb {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 1.2em;
+        height: 1.2em;
+        /* Center the thumb on the track. */
+        margin-top: -0.4em;
+        /* The ring keeps the knob visible against the page
+           background and gives >= 3:1 contrast (WCAG 1.4.11). */
+        border: 0.1em solid var(--foreground);
+        border-radius: 50%;
+        background-color: var(--background);
+    }
+
+    /* Firefox: the track and the thumb. */
+    &::-moz-range-track {
+        height: 0.4em;
+        border-radius: 0.2em;
+        background-color: var(--disabled);
+    }
+
+    &::-moz-range-progress {
+        height: 0.4em;
+        border-radius: 0.2em;
+        background-color: var(--primary);
+    }
+
+    &::-moz-range-thumb {
+        width: 1.2em;
+        height: 1.2em;
+        border: 0.1em solid var(--foreground);
+        border-radius: 50%;
+        background-color: var(--background);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    &:focus-visible {
+        outline: 0.15em solid var(--primary);
+        outline-offset: 0.15em;
+    }
+}
+
+/* The tick marks below the track, drawn by the component from the
+ * referenced datalist (the native tick marks are not painted once the
+ * track is custom-styled, and never in firefox). The entries are
+ * positioned like the thumb: centered on their value position; the
+ * label text of an option (if any) is shown below its mark. */
+aash2-slider label > span + span > span,
+aash2-slider > span > span {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+aash2-slider label > span + span > span > span,
+aash2-slider > span > span > span {
+    position: absolute;
+    top: 0;
+    left: calc(0.6em + var(--aash-tick, 0) * (100% - 1.2em));
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1em;
+}
+
+aash2-slider label > span + span > span > span > span:first-child,
+aash2-slider > span > span > span > span:first-child {
+    width: 0.1em;
+    height: 0.3em;
+    background-color: var(--disabled);
+}
+
+aash2-slider label > span + span > span > span > span + span,
+aash2-slider > span > span > span > span + span {
+    font-size: 0.8em;
+    white-space: nowrap;
+}
