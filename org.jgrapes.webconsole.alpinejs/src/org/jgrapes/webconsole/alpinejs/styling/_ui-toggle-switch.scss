@@ -1,0 +1,88 @@
+/*
+ * JGrapes Event Driven Framework
+ * Copyright (C) 2026 Michael N. Lipp
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License
+ * for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License along
+ * with this program; if not, see <http://www.gnu.org/licenses/>.
+ */
+
+/* ## Toggle switch */
+
+/* The label, the span, and the input are unique within the component, so
+ * they can be selected without classes or data-aash-role attributes.
+ */
+aash2-toggle-switch label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    cursor: pointer;
+
+    &:has(input:disabled) {
+        cursor: not-allowed;
+    }
+
+    // The input forms the track; the knob is its ::before.
+    input[type="checkbox"] {
+        appearance: none;
+        -webkit-appearance: none;
+        /* Size relative to the surrounding text, not the UA control font. */
+        font-size: inherit;
+        flex: none;
+        position: relative;
+        width: 2.5em;
+        height: 1.4em;
+        margin: 0;
+        padding: 0;
+        border: none;
+        border-radius: 0.7em;
+        background-color: var(--disabled);
+        transition: background-color 0.2s ease-in-out;
+
+        &::before {
+            content: "";
+            position: absolute;
+            top: 0.2em;
+            left: 0.2em;
+            width: 1em;
+            height: 1em;
+            border-radius: 50%;
+            background-color: var(--background);
+            transition: transform 0.2s ease-in-out;
+        }
+
+        &:checked {
+            background-color: var(--primary);
+
+            &::before {
+                transform: translateX(1.1em);
+            }
+        }
+
+        &:disabled {
+            opacity: 0.5;
+        }
+
+        &:focus-visible {
+            outline: 0.15em solid var(--primary);
+            outline-offset: 0.15em;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+
+            &::before {
+                transition: none;
+            }
+        }
+    }
+}

@@ -183,6 +183,15 @@
         <dd>Disabled button (role): <span role="button" 
               class="fa fa-play" aria-disabled="true"
               title="Start"></span></dd>
+
+        <dt>Toggle switch:</dt>
+        <dd>
+          <aash2-toggle-switch
+              on-change="value => switchState = value ? 'on' : 'off'">
+            Enable notifications
+          </aash2-toggle-switch>
+          <span>Currently: <strong x-text="switchState"></strong></span>
+        </dd>
       </dl>
     </details>
   </aash2-accordion>

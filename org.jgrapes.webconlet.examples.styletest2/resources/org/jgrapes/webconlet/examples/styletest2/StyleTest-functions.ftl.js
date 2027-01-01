@@ -50,6 +50,8 @@ Alpine.data("orgJGrapesConletStyleTest2", () => ({
     
     toggleMessages: [],
     
+    switchState: 'off',
+    
     logToggleMessage(msg) {
         if (this.toggleMessages.length >= 10) {
             this.toggleMessages.shift();
